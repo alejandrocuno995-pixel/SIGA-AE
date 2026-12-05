@@ -1,0 +1,69 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Iniciar SIGA-AE",
+            "detail": "Levanta el servidor en http://127.0.0.1:8000",
+            "type": "shell",
+            "command": "php artisan serve --host=127.0.0.1 --port=8000",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true,
+                "group": "siga"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Reiniciar base de datos",
+            "detail": "Borra los datos y vuelve a sembrar la demostración (2026-II)",
+            "type": "shell",
+            "command": "php artisan migrate:fresh --seed",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "group": "siga"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Ejecutar pruebas",
+            "type": "shell",
+            "command": "php artisan test",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "group": "siga"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Limpiar cachés",
+            "detail": "Vistas, configuración y rutas compiladas",
+            "type": "shell",
+            "command": "php artisan optimize:clear",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "group": "siga"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

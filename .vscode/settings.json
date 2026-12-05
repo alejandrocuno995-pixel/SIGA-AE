@@ -1,0 +1,22 @@
+{
+    "files.associations": {
+        "*.blade.php": "blade"
+    },
+    "emmet.includeLanguages": {
+        "blade": "html"
+    },
+    "files.watcherExclude": {
+        "**/vendor/**": true,
+        "**/storage/**": true,
+        "**/node_modules/**": true
+    },
+    "search.exclude": {
+        "**/vendor": true,
+        "**/storage/framework/views": true,
+        "**/public/build": true
+    },
+    "editor.formatOnSave": false,
+    "editor.tabSize": 4,
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true
+}

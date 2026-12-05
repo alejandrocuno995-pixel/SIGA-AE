@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class CourseOffering extends Model
+{
+    protected $fillable = [
+        'course_id', 'period_id', 'teacher_id', 'semester', 'section', 'turn',
+    ];
+
+    /* ---------------------------------------------------------------------
+     | Relaciones
+     | ------------------------------------------------------------------ */
+
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    public function period(): BelongsTo
+    {
+        return $this->belongsTo(Period::class);
+    }
+
+    public function teacher(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'teacher_id');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(Evaluation::class)->orderBy('sort_order');
+    }
+
+    public function attendanceSessions(): HasMany
+    {
+        return $this->hasMany(AttendanceSession::class)->orderBy('number');
+    }
+
+    /* ---------------------------------------------------------------------
+     | Accesores y ámbitos
+     | ------------------------------------------------------------------ */
+
+    /** "Base de Datos · 2026-II · IV semestre · Sección Única · Noche" */
+    public function getLabelAttribute(): string
+    {
+        return implode(' · ', [
+            $this->course->name,
+            $this->period->name,
+            $this->semester.' semestre',
+            'Sección '.mb_strtolower($this->section),
+            $this->turn,
+        ]);
+    }
+
+    /** "Base de Datos · 2026-II · IV semestre · Sección única · Noche" */
+    public function getDocumentLabelAttribute(): string
+    {
+        return $this->course->name.' · '.$this->period->name.' · '.$this->semester
+            .' semestre · Sección '.mb_strtolower($this->section).' · '.$this->turn;
+    }
+
+    public function scopeForTeacher(Builder $query, User $teacher): Builder
+    {
+        return $query->where('teacher_id', $teacher->id);
+    }
+
+    public function scopeForPeriod(Builder $query, ?Period $period): Builder
+    {
+        return $period ? $query->where('period_id', $period->id) : $query;
+    }
+
+    public function scopeWithEnrolledCount(Builder $query): Builder
+    {
+        return $query->withCount([
+            'enrollments as enrolled_count' => fn ($q) => $q->where('status', 'matriculado'),
+        ]);
+    }
+}

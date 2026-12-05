@@ -1,0 +1,31 @@
+name: Pruebas de SIGA-AE
+
+on:
+  push:
+    branches: [main, 'grupo-*/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_sqlite, dom, zip, fileinfo
+          coverage: none
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Preparar configuración de pruebas
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - name: Ejecutar pruebas
+        run: php artisan test
