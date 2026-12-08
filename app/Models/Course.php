@@ -8,7 +8,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Course extends Model
 {
-    protected $fillable = ['program_id', 'name', 'code'];
+    protected $fillable = [
+        'program_id',
+        'name',
+        'code',
+        'total_hours',
+        'credits',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'total_hours' => 'integer',
+            'credits' => 'integer',
+        ];
+    }
 
     public function program(): BelongsTo
     {

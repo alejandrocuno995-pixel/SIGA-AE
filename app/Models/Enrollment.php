@@ -10,25 +10,38 @@ class Enrollment extends Model
 {
     public const STATUS_ENROLLED = 'matriculado';
 
-    protected $fillable = ['course_offering_id', 'student_id', 'status'];
+    // La tabla real de la base de datos es "enrollments".
+    // Laravel la detecta automáticamente; no declarar "matriculas".
+
+    protected $fillable = [
+        'course_offering_id',
+        'student_id',
+        'status',
+    ];
 
     public function offering(): BelongsTo
     {
-        return $this->belongsTo(CourseOffering::class, 'course_offering_id');
+        return $this->belongsTo(
+            CourseOffering::class,
+            'course_offering_id'
+        );
     }
 
     public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'student_id');
+        return $this->belongsTo(
+            User::class,
+            'student_id'
+        );
     }
 
     public function grades(): HasMany
     {
-        return $this->hasMany(Grade::class);
+        return $this->hasMany(Grade::class, 'enrollment_id');
     }
 
     public function attendanceRecords(): HasMany
     {
-        return $this->hasMany(AttendanceRecord::class);
+        return $this->hasMany(AttendanceRecord::class, 'enrollment_id');
     }
 }

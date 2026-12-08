@@ -12,39 +12,167 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class AcademicController extends Controller
 {
     /**
-     * "Configuración académica": períodos, programas, cursos, secciones y matrículas.
+     * Mostrar la configuración académica.
      */
     public function index(): View
     {
         return view('admin.academic.index', [
-            'periods' => Period::withCount('offerings')->orderByDesc('name')->get(),
-            'programs' => Program::withCount('courses')->orderBy('name')->get(),
-            'courses' => Course::with('program')->withCount('offerings')->orderBy('name')->get(),
-            'offerings' => CourseOffering::with(['course.program', 'period', 'teacher'])
+            'periods' => Period::withCount('offerings')
+                ->orderByDesc('name')
+                ->get(),
+
+            'programs' => Program::withCount('courses')
+                ->orderBy('name')
+                ->get(),
+
+            'courses' => Course::with('program')
+                ->withCount('offerings')
+                ->orderBy('name')
+                ->get(),
+
+            'offerings' => CourseOffering::with([
+                'course.program',
+                'period',
+                'teacher',
+            ])
                 ->withEnrolledCount()
                 ->orderByDesc('period_id')
                 ->get(),
-            'teachers' => User::whereHas('roles', fn ($q) => $q->where('slug', 'docente'))
+
+            'teachers' => User::whereHas(
+                'roles',
+                fn ($query) => $query->where('slug', 'docente')
+            )
                 ->orderBy('last_name')
                 ->get(),
-            'students' => User::whereHas('roles', fn ($q) => $q->where('slug', 'estudiante'))
+
+            'students' => User::whereHas(
+                'roles',
+                fn ($query) => $query->where('slug', 'estudiante')
+            )
                 ->orderBy('username')
                 ->get(),
-            'enrollments' => Enrollment::with('student', 'offering.course')
+
+            'enrollments' => Enrollment::with([
+                'student',
+                'offering.course',
+            ])
                 ->orderByDesc('id')
                 ->get(),
         ]);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | PROGRAMAS DE ESTUDIO
+    |--------------------------------------------------------------------------
+    */
+
+    public function storeProgram(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'program_name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('programs', 'name'),
+            ],
+            'program_code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('programs', 'code'),
+            ],
+        ], [], [
+            'program_name' => 'nombre del programa',
+            'program_code' => 'código del programa',
+        ]);
+
+        Program::create([
+            'name' => trim($validated['program_name']),
+            'code' => strtoupper(trim($validated['program_code'])),
+        ]);
+
+        return back()->with(
+            'status',
+            'El programa de estudios se registró correctamente.'
+        );
+    }
+
+    public function updateProgram(
+        Request $request,
+        Program $program
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'program_name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('programs', 'name')->ignore($program->id),
+            ],
+            'program_code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('programs', 'code')->ignore($program->id),
+            ],
+        ], [], [
+            'program_name' => 'nombre del programa',
+            'program_code' => 'código del programa',
+        ]);
+
+        $program->update([
+            'name' => trim($validated['program_name']),
+            'code' => strtoupper(trim($validated['program_code'])),
+        ]);
+
+        return back()->with(
+            'status',
+            'El programa de estudios se actualizó correctamente.'
+        );
+    }
+
+    public function destroyProgram(Program $program): RedirectResponse
+    {
+        if ($program->courses()->exists()) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#programas')
+                ->with(
+                    'program_error',
+                    'No se puede eliminar este programa porque tiene unidades didácticas asociadas.'
+                );
+        }
+
+        $program->delete();
+
+        return back()->with(
+            'status',
+            'El programa de estudios se eliminó correctamente.'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PERÍODOS ACADÉMICOS
+    |--------------------------------------------------------------------------
+    */
+
     public function storePeriod(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:20', Rule::unique('periods', 'name')],
+            'name' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('periods', 'name'),
+            ],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after:starts_on'],
         ], [], [
@@ -53,48 +181,165 @@ class AcademicController extends Controller
             'ends_on' => 'fecha de fin',
         ]);
 
-        Period::create($validated + ['is_current' => false]);
+        Period::create($validated + [
+            'is_current' => false,
+        ]);
 
-        return back()->with('status', 'El período académico se registró correctamente.');
+        return back()->with(
+            'status',
+            'El período académico se registró correctamente.'
+        );
     }
 
-    /**
-     * Marca un período como vigente.
-     */
     public function setCurrentPeriod(Period $period): RedirectResponse
     {
-        Period::where('id', '!=', $period->id)->update(['is_current' => false]);
-        $period->update(['is_current' => true]);
+        DB::transaction(function () use ($period) {
+            Period::where('id', '!=', $period->id)
+                ->update(['is_current' => false]);
 
-        return back()->with('status', "El período vigente ahora es {$period->name}.");
+            $period->update(['is_current' => true]);
+        });
+
+        return back()->with(
+            'status',
+            "El período vigente ahora es {$period->name}."
+        );
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | UNIDADES DIDÁCTICAS
+    |--------------------------------------------------------------------------
+    */
 
     public function storeCourse(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'program_id' => ['required', 'integer', 'exists:programs,id'],
-            'name' => [
-                'required', 'string', 'max:120',
-                Rule::unique('courses', 'name')->where('program_id', $request->input('program_id')),
+            'program_id' => [
+                'required',
+                'integer',
+                'exists:programs,id',
             ],
-            'code' => ['required', 'string', 'max:20'],
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                Rule::unique('courses', 'name')
+                    ->where('program_id', $request->input('program_id')),
+            ],
+            'code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('courses', 'code')
+                    ->where('program_id', $request->input('program_id')),
+            ],
+            'total_hours' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:65535',
+            ],
+            'credits' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:255',
+            ],
         ], [], [
             'program_id' => 'programa de estudios',
             'name' => 'unidad didáctica',
             'code' => 'código',
+            'total_hours' => 'horas totales',
+            'credits' => 'créditos',
         ]);
 
         Course::create($validated);
 
-        return back()->with('status', 'La unidad didáctica se registró correctamente.');
+        return back()->with(
+            'status',
+            'La unidad didáctica se registró correctamente.'
+        );
     }
+
+    public function updateCourse(
+        Request $request,
+        Course $course
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'program_id' => [
+                'required',
+                'integer',
+                'exists:programs,id',
+            ],
+            'name' => [
+                'required',
+                'string',
+                'max:120',
+                Rule::unique('courses', 'name')
+                    ->where('program_id', $request->input('program_id'))
+                    ->ignore($course->id),
+            ],
+            'code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('courses', 'code')
+                    ->where('program_id', $request->input('program_id'))
+                    ->ignore($course->id),
+            ],
+            'total_hours' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:65535',
+            ],
+            'credits' => [
+                'required',
+                'integer',
+                'min:1',
+                'max:255',
+            ],
+        ], [], [
+            'program_id' => 'programa de estudios',
+            'name' => 'unidad didáctica',
+            'code' => 'código',
+            'total_hours' => 'horas totales',
+            'credits' => 'créditos',
+        ]);
+
+        $course->update($validated);
+
+        return back()->with(
+            'status',
+            'La unidad didáctica se actualizó correctamente.'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | APERTURA DE CURSOS
+    |--------------------------------------------------------------------------
+    */
 
     public function storeOffering(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'course_id' => ['required', 'integer', 'exists:courses,id'],
             'period_id' => ['required', 'integer', 'exists:periods,id'],
-            'teacher_id' => ['required', 'integer', 'exists:users,id'],
+            'teacher_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('role_user')
+                            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                            ->whereColumn('role_user.user_id', 'users.id')
+                            ->where('roles.slug', 'docente');
+                    });
+                }),
+            ],
             'semester' => ['required', 'string', 'max:20'],
             'section' => ['required', 'string', 'max:30'],
             'turn' => ['required', 'string', 'max:30'],
@@ -107,58 +352,298 @@ class AcademicController extends Controller
             'turn' => 'turno',
         ]);
 
+        if ($validator->fails()) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#apertura-cursos')
+                ->with('offering_error', $validator->errors()->first())
+                ->withInput();
+        }
+
+        $validated = $validator->validated();
+        $validated['section'] = trim($validated['section']);
+
         $exists = CourseOffering::where('course_id', $validated['course_id'])
             ->where('period_id', $validated['period_id'])
             ->where('section', $validated['section'])
             ->exists();
 
         if ($exists) {
-            return back()->withErrors([
-                'offering' => 'Ese curso ya tiene una sección con el mismo nombre en el período seleccionado.',
-            ]);
+            return redirect()
+                ->to(route('admin.academic.index') . '#apertura-cursos')
+                ->with(
+                    'offering_error',
+                    'Ese curso ya tiene una sección con el mismo nombre en el período seleccionado.'
+                )
+                ->withInput();
         }
 
-        $offering = CourseOffering::create($validated);
+        DB::transaction(function () use ($validated) {
+            $offering = CourseOffering::create($validated);
 
-        // Se crean las evaluaciones por defecto (30 % / 40 % / 30 %).
-        foreach ([['Parcial 1', 30, 1], ['Parcial 2', 40, 2], ['Final', 30, 3]] as [$name, $weight, $order]) {
-            $offering->evaluations()->create([
-                'name' => $name,
-                'weight' => $weight,
-                'sort_order' => $order,
-            ]);
-        }
+            foreach ([
+                ['Parcial 1', 30, 1],
+                ['Parcial 2', 40, 2],
+                ['Final', 30, 3],
+            ] as [$name, $weight, $order]) {
+                $offering->evaluations()->create([
+                    'name' => $name,
+                    'weight' => $weight,
+                    'sort_order' => $order,
+                ]);
+            }
+        });
 
-        return back()->with('status', 'El curso se aperturó correctamente.');
+        return redirect()
+            ->to(route('admin.academic.index') . '#apertura-cursos')
+            ->with('offering_status', 'El curso se aperturó correctamente.');
     }
+
+    public function updateOffering(
+        Request $request,
+        CourseOffering $offering
+    ): RedirectResponse {
+        $validator = Validator::make($request->all(), [
+            'course_id' => ['required', 'integer', 'exists:courses,id'],
+            'period_id' => ['required', 'integer', 'exists:periods,id'],
+            'teacher_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('role_user')
+                            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                            ->whereColumn('role_user.user_id', 'users.id')
+                            ->where('roles.slug', 'docente');
+                    });
+                }),
+            ],
+            'semester' => ['required', 'string', 'max:20'],
+            'section' => ['required', 'string', 'max:30'],
+            'turn' => ['required', 'string', 'max:30'],
+        ], [], [
+            'course_id' => 'unidad didáctica',
+            'period_id' => 'período',
+            'teacher_id' => 'docente',
+            'semester' => 'semestre',
+            'section' => 'sección',
+            'turn' => 'turno',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->with('offering_error', $validator->errors()->first());
+        }
+
+        $data = $validator->validated();
+        $data['section'] = trim($data['section']);
+
+        if ($offering->enrollments()->exists() && (
+            (int) $data['course_id'] !== (int) $offering->course_id ||
+            (int) $data['period_id'] !== (int) $offering->period_id ||
+            $data['section'] !== $offering->section
+        )) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->with(
+                    'offering_error',
+                    'Este curso tiene estudiantes matriculados. No se puede cambiar la unidad didáctica, el período ni la sección. Puedes cambiar el docente, semestre o turno.'
+                );
+        }
+
+        $duplicate = CourseOffering::where('course_id', $data['course_id'])
+            ->where('period_id', $data['period_id'])
+            ->where('section', $data['section'])
+            ->where('id', '!=', $offering->id)
+            ->exists();
+
+        if ($duplicate) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->with(
+                    'offering_error',
+                    'Ya existe una apertura de esa unidad didáctica con la misma sección en el período seleccionado.'
+                );
+        }
+
+        $offering->update($data);
+
+        return redirect()
+            ->to(route('admin.academic.index') . '#cursos-abiertos')
+            ->with(
+                'offering_status',
+                'Los datos del curso abierto se actualizaron correctamente.'
+            );
+    }
+
+    /**
+     * Eliminar curso abierto solamente si no tiene matrículas.
+     * Se ejecuta dentro de una transacción para proteger la integridad.
+     */
+    public function destroyOffering(
+        CourseOffering $offering
+    ): RedirectResponse {
+        try {
+            DB::transaction(function () use ($offering) {
+
+                // Bloquear el registro durante la operación.
+                $offering = CourseOffering::whereKey($offering->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Proteger todas las matrículas, cualquiera sea su estado.
+                if ($offering->enrollments()->exists()) {
+                    throw new \RuntimeException(
+                        'Este curso abierto tiene matrículas asociadas.'
+                    );
+                }
+
+                // No eliminar si existen sesiones de asistencia.
+                if ($offering->attendanceSessions()->exists()) {
+                    throw new \RuntimeException(
+                        'Este curso tiene sesiones de asistencia y no puede eliminarse.'
+                    );
+                }
+
+                // Eliminar evaluaciones predeterminadas sin matrículas.
+                $offering->evaluations()->delete();
+
+                $offering->delete();
+            });
+
+        } catch (\RuntimeException $exception) {
+            return redirect()
+                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->with('offering_error', $exception->getMessage());
+        }
+
+        return redirect()
+            ->to(route('admin.academic.index') . '#cursos-abiertos')
+            ->with(
+                'offering_status',
+                'El curso abierto se eliminó correctamente.'
+            );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | MATRÍCULAS
+    |--------------------------------------------------------------------------
+    */
 
     public function storeEnrollment(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'course_offering_id' => ['required', 'integer', 'exists:course_offerings,id'],
-            'student_id' => ['required', 'integer', 'exists:users,id'],
+            'course_offering_id' => [
+                'required',
+                'integer',
+                'exists:course_offerings,id',
+            ],
+            'student_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('role_user')
+                            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                            ->whereColumn('role_user.user_id', 'users.id')
+                            ->where('roles.slug', 'estudiante');
+                    });
+                }),
+            ],
         ], [], [
             'course_offering_id' => 'curso',
             'student_id' => 'estudiante',
         ]);
 
-        $exists = Enrollment::where('course_offering_id', $validated['course_offering_id'])
+        $exists = Enrollment::where(
+            'course_offering_id',
+            $validated['course_offering_id']
+        )
             ->where('student_id', $validated['student_id'])
             ->exists();
 
         if ($exists) {
-            return back()->withErrors(['enrollment' => 'El estudiante ya está matriculado en ese curso.']);
+            return redirect('/admin/configuracion#matriculas')
+                ->withErrors([
+                    'enrollment' => 'El estudiante ya está matriculado en ese curso.',
+                ]);
         }
 
-        Enrollment::create($validated + ['status' => Enrollment::STATUS_ENROLLED]);
+        Enrollment::create($validated + [
+            'status' => Enrollment::STATUS_ENROLLED,
+        ]);
 
-        return back()->with('status', 'El estudiante se matriculó correctamente.');
+        return redirect('/admin/configuracion#matriculas')
+            ->with(
+                'enrollment_status',
+                'El estudiante se matriculó correctamente.'
+            );
     }
 
-    public function destroyEnrollment(Enrollment $enrollment): RedirectResponse
-    {
+    public function updateEnrollment(
+        Request $request,
+        Enrollment $enrollment
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'course_offering_id' => [
+                'required',
+                'integer',
+                'exists:course_offerings,id',
+            ],
+            'student_id' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(function ($query) {
+                    $query->whereExists(function ($subquery) {
+                        $subquery->selectRaw('1')
+                            ->from('role_user')
+                            ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                            ->whereColumn('role_user.user_id', 'users.id')
+                            ->where('roles.slug', 'estudiante');
+                    });
+                }),
+            ],
+        ], [], [
+            'course_offering_id' => 'curso',
+            'student_id' => 'estudiante',
+        ]);
+
+        $exists = Enrollment::where(
+            'course_offering_id',
+            $validated['course_offering_id']
+        )
+            ->where('student_id', $validated['student_id'])
+            ->where('id', '!=', $enrollment->id)
+            ->exists();
+
+        if ($exists) {
+            return redirect('/admin/configuracion#matriculas')
+                ->withErrors([
+                    'enrollment' => 'El estudiante ya está matriculado en ese curso.',
+                ]);
+        }
+
+        $enrollment->update($validated);
+
+        return redirect('/admin/configuracion#matriculas')
+            ->with(
+                'enrollment_status',
+                'La matrícula se actualizó correctamente.'
+            );
+    }
+
+    public function destroyEnrollment(
+        Enrollment $enrollment
+    ): RedirectResponse {
         $enrollment->delete();
 
-        return back()->with('status', 'La matrícula se retiró correctamente.');
+        return redirect('/admin/configuracion#matriculas')
+            ->with(
+                'enrollment_status',
+                'La matrícula se retiró correctamente.'
+            );
     }
 }
