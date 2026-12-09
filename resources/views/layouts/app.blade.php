@@ -6,7 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Inicio') · {{ config('institution.system.name') }}</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @stack('styles')
     <script src="{{ asset('js/app.js') }}" defer></script>
+    @stack('scripts')
 </head>
 <body>
     <div class="shell">

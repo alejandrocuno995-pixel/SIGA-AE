@@ -100,6 +100,18 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/asistencia', [TeacherAttendanceController::class, 'index'])
             ->middleware('permission:cursos.consultar')
             ->name('attendance.index');
+        Route::view('/asistencia/sesion', 'teacher.attendance.interfaces.session')
+            ->middleware('permission:asistencia.registrar')
+            ->name('attendance.session');
+        Route::view('/asistencia/justificacion', 'teacher.attendance.interfaces.justification')
+            ->middleware('permission:faltas.justificar')
+            ->name('attendance.justification.form');
+        Route::view('/asistencia/consulta-individual', 'teacher.attendance.interfaces.individual')
+            ->middleware('permission:cursos.consultar')
+            ->name('attendance.individual');
+        Route::view('/asistencia/consolidado', 'teacher.attendance.interfaces.consolidated')
+            ->middleware('permission:cursos.consultar')
+            ->name('attendance.consolidated');
         Route::post('/asistencia/sesiones', [TeacherAttendanceController::class, 'storeSession'])
             ->middleware('permission:asistencia.registrar')
             ->name('attendance.sessions.store');

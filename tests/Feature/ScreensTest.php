@@ -74,6 +74,43 @@ class ScreensTest extends TestCase
         }
     }
 
+    public function test_teacher_attendance_interfaces_are_available(): void
+    {
+        $teacher = $this->user('ctorres');
+
+        $this->actingAs($teacher)
+            ->get('/docente/asistencia')
+            ->assertOk()
+            ->assertSee('Sesiones registradas')
+            ->assertSee('Pase de lista')
+            ->assertSee('Justificaciones')
+            ->assertSee('Consulta individual')
+            ->assertSee('Consolidado');
+
+        $this->actingAs($teacher)
+            ->get('/docente/asistencia/sesion')
+            ->assertOk()
+            ->assertSee('Marcar todos presentes')
+            ->assertSee('Estado (P / T / FI / FJ)');
+
+        $this->actingAs($teacher)
+            ->get('/docente/asistencia/justificacion')
+            ->assertOk()
+            ->assertSee('Formatos permitidos: PDF, JPG o PNG (máx. 5 MB).');
+
+        $this->actingAs($teacher)
+            ->get('/docente/asistencia/consulta-individual')
+            ->assertOk()
+            ->assertSee('Solo lectura')
+            ->assertSee('31.25%');
+
+        $this->actingAs($teacher)
+            ->get('/docente/asistencia/consolidado')
+            ->assertOk()
+            ->assertSee('Totales / Promedio del curso')
+            ->assertSee('Referencia de columnas para exportación Excel/CSV');
+    }
+
     public function test_student_screens_are_available(): void
     {
         $student = $this->user('2026002');
