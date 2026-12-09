@@ -17,7 +17,7 @@ Instalación, requisitos, cuentas de demostración y actualización: consultar e
 
 1. Consultar sus cursos y elegir el curso en **Asistencia**.
 2. Abrir una sesión indicando fecha, número sin repetir y tema. Marcar P/T/FI/FJ o **Marcar todos presentes**, y guardar.
-3. Para documentar una falta, completar motivo y número de documento en **Faltas injustificadas por justificar**.
+3. Para documentar una falta, completar motivo y número de documento en **Justificaciones** o **Faltas injustificadas por justificar**. La pantalla de justificación permite adjuntar opcionalmente PDF, JPG o PNG de hasta 5 MB, guardado de forma privada.
 4. En **Evaluaciones**, utilizar **Agregar evaluación** y redistribuir los porcentajes existentes para sumar 100 %.
 5. Utilizar **Configurar criterios y recuperación** para capacidades, indicadores y criterios calificables.
 6. Registrar notas en **Matriz de calificaciones** (0 a 20, hasta dos decimales), comprobar los promedios y pulsar **Guardar calificaciones**. El cálculo en pantalla no guarda por sí solo. El servidor rechaza el registro fuera del plazo habilitado.
@@ -38,4 +38,4 @@ La aplicación funciona con `php artisan serve` o con Apache apuntando exclusiva
 
 ## Aportes y estado
 
-Se reúnen los cambios de los grupos 1, 2 y 4 sobre las mismas tablas y servicios. El avance nuevo del grupo 3 permanece pendiente; la asistencia actual funciona con las mejoras verificadas en esta revisión. Los resultados y límites están en [verificación](VERIFICACION_SISTEMA.md) y [cumplimiento del plan](CUMPLIMIENTO_PLAN.md).
+Se reúnen los cambios de los cuatro grupos sobre las mismas tablas y servicios. Se integró el avance del grupo 3: sesiones, pase de lista, justificación, consulta individual y consolidado trabajan con datos reales. Los resultados y límites están en [verificación](VERIFICACION_SISTEMA.md) y [cumplimiento del plan](CUMPLIMIENTO_PLAN.md).

@@ -53,7 +53,9 @@ def main():
         status, page, _, url = request(opener, base + '/login', {'_token': token(login), 'login': username, 'password': password})
         assert status == 200 and url == base + home, (username, status, url)
         paths = {'admin': ['/admin/configuracion', '/admin/asistencia', '/admin/evaluaciones', '/admin/reportes'],
-                 'ctorres': ['/docente/asistencia', '/docente/evaluaciones', '/docente/reportes'],
+                 'ctorres': ['/docente/asistencia', '/docente/evaluaciones', '/docente/reportes',
+                             '/docente/asistencia/sesion', '/docente/asistencia/justificacion',
+                             '/docente/asistencia/consulta-individual', '/docente/asistencia/consolidado'],
                  '2026002': ['/estudiante/asistencia', '/estudiante/notas', '/estudiante/boleta']}[username]
         for path in paths:
             code, _, _, _ = request(opener, base + path)

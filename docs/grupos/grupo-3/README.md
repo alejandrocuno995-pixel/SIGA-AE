@@ -1,24 +1,9 @@
-# Grupo 3
+# Grupo 3 · Asistencia
 
-## Trabajo asignado
+Entrega integrada: commits `b7c3a2b` y `86d5228` de `grupo-3/modulo-3`, conservados en el historial Git.
 
-Módulo 3 Asistencia
+Se incorporaron estilos, navegación y las pantallas Sesiones, Pase de lista, Justificaciones, Consulta individual y Consolidado. La integración conecta la presentación con `Teacher/AttendanceController`, las matrículas y sesiones comunes y `AcademicService`. Los datos de ejemplo de las interfaces se sustituyeron por consultas de la base.
 
-Rama de trabajo: `grupo-3/modulo-3`.
+El formulario guarda estados P/T/FI/FJ y marca todos presentes. Las justificaciones usan el controlador compartido `AttendanceJustificationController`, con motivo, número de documento y adjunto opcional privado. No se mantiene una segunda aplicación de asistencia.
 
-## Revisión del avance inicial
-
-- Revisar sesiones de clase y registro de asistencia.
-- Completar los estados de asistencia y las justificaciones.
-- Coordinar el consolidado de asistencia que utiliza el módulo de reportes.
-
-## Registro de avances
-
-Al entregar un avance, agregar la fecha, los archivos principales modificados, cómo se probó y el enlace del pull request.
-
-| Fecha | Avance | Prueba realizada | Pull request |
-| --- | --- | --- | --- |
-
-## Pendientes
-
-Registrar aquí lo que el grupo identifique al revisar la base inicial.
+Pruebas: `GroupThreeIntegrationTest`, `PlanCompletionTest` y `ScreensTest`. Resultados completos en `docs/VERIFICACION_SISTEMA.md`. Para continuar el desarrollo, actualizar la rama con `main` y conservar las validaciones de pertenencia al curso y las transacciones de guardado.

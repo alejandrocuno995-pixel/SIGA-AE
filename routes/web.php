@@ -59,6 +59,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::put('/cambiar-contrasena', [InitialPasswordController::class, 'update'])
         ->name('password.initial.update');
 
+    Route::get('/asistencia/justificaciones/{record}/archivo', [AttendanceJustificationController::class, 'download'])->name('attendance.attachment');
+
     // Perfil personal
     Route::get('/perfil', [ProfileController::class, 'edit'])
         ->name('profile.edit');
@@ -209,6 +211,11 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/asistencia', [TeacherAttendanceController::class, 'index'])
                 ->middleware('permission:cursos.consultar')
                 ->name('attendance.index');
+
+            Route::get('/asistencia/sesion', [TeacherAttendanceController::class, 'screen'])->middleware('permission:asistencia.registrar')->name('attendance.session');
+            Route::get('/asistencia/justificacion', [TeacherAttendanceController::class, 'screen'])->middleware('permission:faltas.justificar')->name('attendance.justification.form');
+            Route::get('/asistencia/consulta-individual', [TeacherAttendanceController::class, 'screen'])->middleware('permission:cursos.consultar')->name('attendance.individual');
+            Route::get('/asistencia/consolidado', [TeacherAttendanceController::class, 'screen'])->middleware('permission:cursos.consultar')->name('attendance.consolidated');
 
             Route::post('/asistencia/sesiones', [TeacherAttendanceController::class, 'storeSession'])
                 ->middleware('permission:asistencia.registrar')

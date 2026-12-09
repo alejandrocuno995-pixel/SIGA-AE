@@ -6,8 +6,8 @@ Fecha: 9 de diciembre de 2026. Código: rama integrada publicada en este reposit
 
 | Entorno | Resultado |
 | --- | --- |
-| PHP 8.2.12 y SQLite en memoria | 81 pruebas correctas, 347 aserciones; 35,58 segundos. |
-| PHP 8.2.12 y conexión MySQL a MariaDB 10.4.32 de XAMPP | 81 pruebas correctas, 347 aserciones; 58,92 segundos. Base aislada de pruebas. |
+| PHP 8.2.12 y SQLite en memoria | 87 pruebas correctas, 418 aserciones; 37,39 segundos. |
+| PHP 8.2.12 y conexión MySQL a MariaDB 10.4.32 de XAMPP | 87 pruebas correctas, 418 aserciones; 58,94 segundos. Base aislada de pruebas. |
 | Actualización de una copia de la base SQLite existente | Conserva 8 usuarios, 5 matrículas, 15 notas, 80 asistencias y 3 evaluaciones. Las migraciones agregan columnas, sin recrear la base existente. |
 | Instalación nueva en MariaDB | Migraciones completas y datos de demostración cargados correctamente. |
 
@@ -15,7 +15,7 @@ Se verificaron autenticación y permisos, matrícula y retiro, duplicados, justi
 
 ## Flujo HTTP real
 
-Tres perfiles ingresaron y abrieron sus pantallas: administrador (4 rutas), docente (3) y estudiante (3). Se descargaron y comprobaron PDF de acta, PDF de boleta de período, Excel y CSV de asistencia. La sesión de estudiante obtuvo 403 al intentar entrar a configuración y una solicitud sin token CSRF válido obtuvo 419. Un texto con apariencia de inyección SQL se rechazó como credencial.
+Tres perfiles ingresaron y abrieron sus pantallas: administrador (4 rutas), docente (7) y estudiante (3). Se descargaron y comprobaron PDF de acta, PDF de boleta de período, Excel y CSV de asistencia. La sesión de estudiante obtuvo 403 al intentar entrar a configuración y una solicitud sin token CSRF válido obtuvo 419. Un texto con apariencia de inyección SQL se rechazó como credencial.
 
 Para repetir las comprobaciones en una instalación local con datos de demostración:
 
@@ -31,4 +31,8 @@ El script solicita las contraseñas sin mostrarlas; las cuentas requeridas son l
 
 ## Pendientes externos
 
-No hay servidor asignado: publicación, HTTPS y capacidad en producción quedan pendientes. La entrega nueva del grupo 3 aún no está disponible en GitHub. Las pruebas de GitHub Actions se ejecutan para SQLite y MySQL 8.0 en cada publicación de las ramas configuradas.
+No hay servidor asignado: publicación, HTTPS y capacidad en producción quedan pendientes. La entrega del grupo 3 quedó integrada; sus pantallas consultan la base y sus formularios guardan mediante los controladores comunes. Las pruebas de GitHub Actions se ejecutan para SQLite y MySQL 8.0 en cada publicación de las ramas configuradas.
+
+## Integración nueva del grupo 3
+
+Los commits `b7c3a2b` y `86d5228` aportan navegación y presentación de asistencia. En la integración se reemplazaron valores de ejemplo y validaciones sin persistencia por consultas y acciones reales. El consolidado calcula sus totales con los estudiantes del curso, la consulta individual muestra su historial y la justificación conserva motivo y documento. El archivo opcional se valida en el servidor y se guarda fuera de `public/`; su descarga exige autorización. Las pruebas cubren archivos no permitidos, tamaño máximo, identificación ajena y cursos sin estudiantes o sin docente asignado.

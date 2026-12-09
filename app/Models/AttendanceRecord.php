@@ -24,7 +24,7 @@ class AttendanceRecord extends Model
     ];
 
     protected $fillable = [
-        'attendance_session_id', 'enrollment_id', 'status', 'justification', 'justification_document_number', 'justified_by', 'justified_at',
+        'attendance_session_id', 'enrollment_id', 'status', 'justification', 'justification_document_number', 'justified_by', 'justified_at', 'justification_attachment_path',
     ];
 
     protected function casts(): array

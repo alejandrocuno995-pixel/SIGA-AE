@@ -19,7 +19,7 @@ La rama `main` contiene la versión integrada. Cada grupo trabaja en su rama y p
 
 Se integraron la configuración académica y matrícula de Raúl, la creación de evaluaciones del avance actualizado de Jhonathan y los criterios y la matriz de calificaciones de Jack. Las notas alimentan el mismo cálculo usado por actas, boletas y consultas del estudiante.
 
-La entrega nueva de Johan (grupo 3) sigue pendiente. El sistema conserva la asistencia que ya tenía la base de Jhonathan; esto no significa que se haya recibido el avance de Johan.
+Se incorporó también la entrega nueva de Johan (grupo 3), commits `b7c3a2b` y `86d5228`: navegación, estilos y pantallas de asistencia. Se conectaron los formularios y consultas a los registros reales de la aplicación, reemplazando los datos y mensajes de ejemplo. Los cuatro grupos están reunidos en esta versión.
 
 - Evaluaciones con capacidades, indicadores, porcentajes decimales, recuperación y cálculo en vivo.
 - Matrículas con retiro que conserva notas y asistencia, y protección contra cambios que transfieran el historial a otro estudiante.

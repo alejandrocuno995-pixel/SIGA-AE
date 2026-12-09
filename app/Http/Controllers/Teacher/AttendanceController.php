@@ -27,6 +27,12 @@ class AttendanceController extends Controller
         $offerings = $this->offerings($request);
 
         $offering = $offerings->firstWhere('id', (int) $request->query('curso')) ?? $offerings->first();
+        if ($request->filled('curso')) {
+            abort_unless($offerings->contains('id', (int) $request->query('curso')), 404);
+        }
+        if ($request->filled('sesion') && $offering) {
+            abort_unless($offering->attendanceSessions()->whereKey((int) $request->query('sesion'))->exists(), 404);
+        }
 
         $sessions = $offering ? $offering->attendanceSessions()->get() : collect();
         $session = $sessions->firstWhere('id', (int) $request->query('sesion')) ?? $sessions->last();
@@ -54,6 +60,34 @@ class AttendanceController extends Controller
             'summary' => $summary,
             'statuses' => AttendanceRecord::LABELS,
         ]);
+    }
+
+    public function screen(Request $request): View
+    {
+        $data = $this->index($request)->getData();
+        if (! $data['offering']) {
+            return view('teacher.attendance.interfaces.empty', $data);
+        }
+        $views = ['teacher.attendance.session' => 'session', 'teacher.attendance.justification.form' => 'justification',
+            'teacher.attendance.individual' => 'individual', 'teacher.attendance.consolidated' => 'consolidated'];
+        $pending = $data['offering'] ? AttendanceRecord::with(['session', 'enrollment.student'])
+            ->where('status', 'FI')->whereHas('session', fn ($q) => $q->where('course_offering_id', $data['offering']->id))->get() : collect();
+        $selectedRecord = $pending->first();
+        if ($request->filled('falta')) {
+            $selectedRecord = $pending->firstWhere('id', (int) $request->query('falta'));
+            abort_unless($selectedRecord, 404);
+        }
+        $selectedEnrollment = $data['enrollments']->first();
+        if ($request->filled('matricula')) {
+            $selectedEnrollment = $data['enrollments']->firstWhere('id', (int) $request->query('matricula'));
+            abort_unless($selectedEnrollment, 404);
+        }
+        $individualStats = $selectedEnrollment ? $this->academic->attendance($selectedEnrollment) : null;
+        $history = $selectedEnrollment ? $selectedEnrollment->attendanceRecords()->with('session')->get()
+            ->sortBy(fn ($record) => $record->session->number)->values() : collect();
+
+        return view('teacher.attendance.interfaces.'.$views[$request->route()->getName()], $data +
+            compact('pending', 'selectedRecord', 'selectedEnrollment', 'individualStats', 'history'));
     }
 
     /**
