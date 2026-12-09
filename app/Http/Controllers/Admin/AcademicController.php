@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -77,6 +78,8 @@ class AcademicController extends Controller
 
     public function storeProgram(Request $request): RedirectResponse
     {
+        $request->merge(['program_code' => strtoupper(trim((string) $request->input('program_code')))]);
+
         $validated = $request->validate([
             'program_name' => [
                 'required',
@@ -110,6 +113,8 @@ class AcademicController extends Controller
         Request $request,
         Program $program
     ): RedirectResponse {
+        $request->merge(['program_code' => strtoupper(trim((string) $request->input('program_code')))]);
+
         $validated = $request->validate([
             'program_name' => [
                 'required',
@@ -355,7 +360,7 @@ class AcademicController extends Controller
         if ($validator->fails()) {
             return redirect()
                 ->to(route('admin.academic.index') . '#apertura-cursos')
-                ->with('offering_error', $validator->errors()->first())
+                ->with('apertura_error', $validator->errors()->first())
                 ->withInput();
         }
 
@@ -371,7 +376,7 @@ class AcademicController extends Controller
             return redirect()
                 ->to(route('admin.academic.index') . '#apertura-cursos')
                 ->with(
-                    'offering_error',
+                    'apertura_error',
                     'Ese curso ya tiene una sección con el mismo nombre en el período seleccionado.'
                 )
                 ->withInput();
@@ -395,7 +400,7 @@ class AcademicController extends Controller
 
         return redirect()
             ->to(route('admin.academic.index') . '#apertura-cursos')
-            ->with('offering_status', 'El curso se aperturó correctamente.');
+            ->with('apertura_status', 'El curso se aperturó correctamente.');
     }
 
     public function updateOffering(
@@ -611,22 +616,26 @@ class AcademicController extends Controller
             'student_id' => 'estudiante',
         ]);
 
-        $exists = Enrollment::where(
-            'course_offering_id',
-            $validated['course_offering_id']
-        )
-            ->where('student_id', $validated['student_id'])
-            ->where('id', '!=', $enrollment->id)
-            ->exists();
+        DB::transaction(function () use ($enrollment, $validated) {
+            $locked = Enrollment::whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+            $changed = (int) $locked->student_id !== (int) $validated['student_id']
+                || (int) $locked->course_offering_id !== (int) $validated['course_offering_id'];
 
-        if ($exists) {
-            return redirect('/admin/configuracion#matriculas')
-                ->withErrors([
+            if ($changed && ($locked->grades()->exists() || $locked->attendanceRecords()->exists())) {
+                throw ValidationException::withMessages([
+                    'enrollment' => 'La matrícula tiene notas o asistencias registradas. No se puede cambiar el estudiante ni el curso.',
+                ]);
+            }
+
+            if (Enrollment::where('course_offering_id', $validated['course_offering_id'])
+                ->where('student_id', $validated['student_id'])->whereKeyNot($locked->id)->exists()) {
+                throw ValidationException::withMessages([
                     'enrollment' => 'El estudiante ya está matriculado en ese curso.',
                 ]);
-        }
+            }
 
-        $enrollment->update($validated);
+            $locked->update($validated);
+        });
 
         return redirect('/admin/configuracion#matriculas')
             ->with(
@@ -638,7 +647,7 @@ class AcademicController extends Controller
     public function destroyEnrollment(
         Enrollment $enrollment
     ): RedirectResponse {
-        $enrollment->delete();
+        $enrollment->update(['status' => 'retirado']);
 
         return redirect('/admin/configuracion#matriculas')
             ->with(
