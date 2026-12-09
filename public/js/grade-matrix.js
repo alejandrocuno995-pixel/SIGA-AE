@@ -1,6 +1,11 @@
 (() => {
     const form = document.getElementById('grade-matrix');
     if (!form) return;
+    if (form.dataset.closed === '1') {
+        document.getElementById('save-matrix').disabled = true;
+        form.addEventListener('submit', event => event.preventDefault());
+        return;
+    }
     const button = document.getElementById('save-matrix');
     const status = document.getElementById('matrix-status');
     let saving = false;

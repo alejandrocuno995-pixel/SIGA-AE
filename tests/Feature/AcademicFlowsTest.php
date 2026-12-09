@@ -3,15 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\AttendanceRecord;
-use App\Models\AttendanceSession;
 use App\Models\CourseOffering;
-use App\Models\Enrollment;
 use App\Models\Evaluation;
 use App\Models\Grade;
 use App\Models\Period;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AcademicService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AcademicFlowsTest extends TestCase
@@ -85,7 +86,7 @@ class AcademicFlowsTest extends TestCase
             ->firstOrFail();
 
         $this->actingAs($this->user('ctorres'))
-            ->put(route('teacher.attendance.justify', $record), ['justification' => 'Certificado médico'])
+            ->put(route('teacher.attendance.justify', $record), ['justification' => 'Certificado médico', 'justification_document_number' => 'CM-2026-001'])
             ->assertRedirect();
 
         $this->assertSame('FJ', $record->fresh()->status);
@@ -195,8 +196,8 @@ class AcademicFlowsTest extends TestCase
         $teacher = Role::where('slug', 'docente')->firstOrFail();
 
         $this->actingAs($this->user('admin'))
-            ->put(route('admin.roles.permissions', $teacher), ['permissions' => [1, 2]])
-            ->assertRedirect();
+            ->put(route('admin.roles.permissions', $teacher), ['permissions' => Permission::orderBy('id')->limit(2)->pluck('id')->all()])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertSame(2, $teacher->fresh()->permissions()->count());
     }
@@ -262,13 +263,13 @@ class AcademicFlowsTest extends TestCase
             ])
             ->assertRedirect(route('profile.edit'));
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('nuevaClave2026', $admin->fresh()->password));
+        $this->assertTrue(Hash::check('nuevaClave2026', $admin->fresh()->password));
     }
 
     public function test_attendance_summary_calculates_the_academic_status(): void
     {
         $offering = $this->offering();
-        $service = app(\App\Services\AcademicService::class);
+        $service = app(AcademicService::class);
 
         $summary = $service->offeringSummary($offering);
 

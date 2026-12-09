@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AcademicCompletionController;
 use App\Http\Controllers\Admin\AcademicController;
 use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Admin\EvaluationController as AdminEvaluationController
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AttendanceJustificationController;
 use App\Http\Controllers\Auth\InitialPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceContro
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Teacher\EvaluationController as TeacherEvaluationController;
 use App\Http\Controllers\Teacher\ReportController as TeacherReportController;
+use App\Http\Middleware\EnsureReportAccess;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -169,6 +172,13 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/asistencia', [AdminAttendanceController::class, 'index'])
                 ->name('attendance.index');
 
+            Route::put('/asistencia/registros/{record}/justificar', AttendanceJustificationController::class)
+                ->middleware('permission:faltas.justificar')->name('attendance.justify');
+            Route::put('/configuracion/secciones/{offering}/plazo-notas', [AcademicCompletionController::class, 'grading'])
+                ->name('academic.grading.update');
+            Route::post('/configuracion/matriculas-masivas', [AcademicCompletionController::class, 'enroll'])
+                ->name('academic.enrollments.bulk');
+
             // Evaluaciones
             Route::get('/evaluaciones', [AdminEvaluationController::class, 'index'])
                 ->name('evaluations.index');
@@ -208,7 +218,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
                 ->middleware('permission:asistencia.registrar')
                 ->name('attendance.records.update');
 
-            Route::put('/asistencia/registros/{record}/justificar', [TeacherAttendanceController::class, 'justify'])
+            Route::put('/asistencia/registros/{record}/justificar', AttendanceJustificationController::class)
                 ->middleware('permission:faltas.justificar')
                 ->name('attendance.justify');
 
@@ -251,6 +261,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/notas', [GradeController::class, 'index'])
                 ->name('grades.index');
 
+            Route::get('/boleta/pdf', [ReportCardController::class, 'pdf'])->name('report-card.pdf');
+
             Route::get('/boleta', [ReportCardController::class, 'show'])
                 ->name('report-card');
         });
@@ -261,7 +273,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::prefix('reportes')
+    Route::middleware(EnsureReportAccess::class)->prefix('reportes')
         ->name('reports.')
         ->group(function () {
 

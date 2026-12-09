@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AttendanceRecord;
 use App\Models\CourseOffering;
 use App\Models\Period;
 use Illuminate\View\View;
@@ -21,6 +22,9 @@ class AttendanceController extends Controller
             ->forPeriod($period)
             ->get();
 
-        return view('admin.attendance.index', compact('offerings', 'period'));
+        $pending = AttendanceRecord::with(['session.offering.course', 'enrollment.student'])
+            ->where('status', 'FI')->whereHas('session.offering', fn ($q) => $q->forPeriod($period))->get();
+
+        return view('admin.attendance.index', compact('offerings', 'period', 'pending'));
     }
 }

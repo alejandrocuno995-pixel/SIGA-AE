@@ -11,10 +11,10 @@ use App\Models\Program;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AcademicController extends Controller
@@ -148,7 +148,7 @@ class AcademicController extends Controller
     {
         if ($program->courses()->exists()) {
             return redirect()
-                ->to(route('admin.academic.index') . '#programas')
+                ->to(route('admin.academic.index').'#programas')
                 ->with(
                     'program_error',
                     'No se puede eliminar este programa porque tiene unidades didácticas asociadas.'
@@ -359,7 +359,7 @@ class AcademicController extends Controller
 
         if ($validator->fails()) {
             return redirect()
-                ->to(route('admin.academic.index') . '#apertura-cursos')
+                ->to(route('admin.academic.index').'#apertura-cursos')
                 ->with('apertura_error', $validator->errors()->first())
                 ->withInput();
         }
@@ -374,7 +374,7 @@ class AcademicController extends Controller
 
         if ($exists) {
             return redirect()
-                ->to(route('admin.academic.index') . '#apertura-cursos')
+                ->to(route('admin.academic.index').'#apertura-cursos')
                 ->with(
                     'apertura_error',
                     'Ese curso ya tiene una sección con el mismo nombre en el período seleccionado.'
@@ -399,7 +399,7 @@ class AcademicController extends Controller
         });
 
         return redirect()
-            ->to(route('admin.academic.index') . '#apertura-cursos')
+            ->to(route('admin.academic.index').'#apertura-cursos')
             ->with('apertura_status', 'El curso se aperturó correctamente.');
     }
 
@@ -437,7 +437,7 @@ class AcademicController extends Controller
 
         if ($validator->fails()) {
             return redirect()
-                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->to(route('admin.academic.index').'#cursos-abiertos')
                 ->with('offering_error', $validator->errors()->first());
         }
 
@@ -450,7 +450,7 @@ class AcademicController extends Controller
             $data['section'] !== $offering->section
         )) {
             return redirect()
-                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->to(route('admin.academic.index').'#cursos-abiertos')
                 ->with(
                     'offering_error',
                     'Este curso tiene estudiantes matriculados. No se puede cambiar la unidad didáctica, el período ni la sección. Puedes cambiar el docente, semestre o turno.'
@@ -465,7 +465,7 @@ class AcademicController extends Controller
 
         if ($duplicate) {
             return redirect()
-                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->to(route('admin.academic.index').'#cursos-abiertos')
                 ->with(
                     'offering_error',
                     'Ya existe una apertura de esa unidad didáctica con la misma sección en el período seleccionado.'
@@ -475,7 +475,7 @@ class AcademicController extends Controller
         $offering->update($data);
 
         return redirect()
-            ->to(route('admin.academic.index') . '#cursos-abiertos')
+            ->to(route('admin.academic.index').'#cursos-abiertos')
             ->with(
                 'offering_status',
                 'Los datos del curso abierto se actualizaron correctamente.'
@@ -519,12 +519,12 @@ class AcademicController extends Controller
 
         } catch (\RuntimeException $exception) {
             return redirect()
-                ->to(route('admin.academic.index') . '#cursos-abiertos')
+                ->to(route('admin.academic.index').'#cursos-abiertos')
                 ->with('offering_error', $exception->getMessage());
         }
 
         return redirect()
-            ->to(route('admin.academic.index') . '#cursos-abiertos')
+            ->to(route('admin.academic.index').'#cursos-abiertos')
             ->with(
                 'offering_status',
                 'El curso abierto se eliminó correctamente.'
@@ -563,23 +563,13 @@ class AcademicController extends Controller
             'student_id' => 'estudiante',
         ]);
 
-        $exists = Enrollment::where(
-            'course_offering_id',
-            $validated['course_offering_id']
-        )
-            ->where('student_id', $validated['student_id'])
-            ->exists();
-
-        if ($exists) {
-            return redirect('/admin/configuracion#matriculas')
-                ->withErrors([
-                    'enrollment' => 'El estudiante ya está matriculado en ese curso.',
-                ]);
-        }
-
-        Enrollment::create($validated + [
-            'status' => Enrollment::STATUS_ENROLLED,
-        ]);
+        DB::transaction(function () use ($validated) {
+            $offering = CourseOffering::whereKey($validated['course_offering_id'])->lockForUpdate()->firstOrFail();
+            if ($offering->enrollments()->where('student_id', $validated['student_id'])->exists()) {
+                throw ValidationException::withMessages(['enrollment' => 'El estudiante ya tiene una matrícula en ese curso.']);
+            }
+            $offering->enrollments()->create(['student_id' => $validated['student_id'], 'status' => Enrollment::STATUS_ENROLLED]);
+        });
 
         return redirect('/admin/configuracion#matriculas')
             ->with(

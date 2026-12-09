@@ -23,13 +23,15 @@ class CalificacionController extends Controller
         $criteria = $offering->evaluations;
         $rows = collect($academic->offeringSummary($offering)['rows'])
             ->filter(fn ($row) => $row['enrollment']->status === Enrollment::STATUS_ENROLLED);
+
         return view('calificaciones.matriz', compact('offering', 'criteria', 'rows', 'academic'));
     }
 
     public function store(GuardarNotasRequest $request, CourseOffering $offering)
     {
         DB::transaction(function () use ($request, $offering) {
-            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked = CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked->ensureGradesAreOpen();
             $enrollments = $offering->enrollments()->where('status', Enrollment::STATUS_ENROLLED)->pluck('id')->all();
             $criteria = $offering->evaluations()->pluck('id')->all();
             foreach ($request->validated('notas') as $enrollmentId => $scores) {
@@ -41,12 +43,18 @@ class CalificacionController extends Controller
                         throw ValidationException::withMessages(['notas' => 'El criterio no pertenece a este curso o no está activo.']);
                     }
                     $key = ['enrollment_id' => (int) $enrollmentId, 'evaluation_id' => (int) $evaluationId];
-                    if ($score === null || $score === '') Grade::where($key)->delete();
-                    else Grade::updateOrCreate($key, ['score' => $score]);
+                    if ($score === null || $score === '') {
+                        Grade::where($key)->delete();
+                    } else {
+                        Grade::updateOrCreate($key, ['score' => $score]);
+                    }
                 }
             }
         });
-        if ($request->expectsJson()) return response()->json(['message' => 'Calificaciones guardadas correctamente.']);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Calificaciones guardadas correctamente.']);
+        }
+
         return back()->with('status', 'Calificaciones guardadas correctamente.');
     }
 }

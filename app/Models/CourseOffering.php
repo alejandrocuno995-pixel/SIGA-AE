@@ -6,12 +6,37 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 class CourseOffering extends Model
 {
     protected $fillable = [
         'course_id', 'period_id', 'teacher_id', 'semester', 'section', 'turn',
+        'grading_enabled', 'grading_starts_on', 'grading_ends_on',
     ];
+
+    protected function casts(): array
+    {
+        return ['grading_enabled' => 'boolean', 'grading_starts_on' => 'date', 'grading_ends_on' => 'date'];
+    }
+
+    public function gradesAreOpen(): bool
+    {
+        $today = today();
+
+        return $this->grading_enabled
+            && (! $this->grading_starts_on || $today->gte($this->grading_starts_on))
+            && (! $this->grading_ends_on || $today->lte($this->grading_ends_on));
+    }
+
+    public function ensureGradesAreOpen(): void
+    {
+        if (! $this->gradesAreOpen()) {
+            throw ValidationException::withMessages([
+                'grading' => 'El registro de notas está cerrado. Consulta al administrador el plazo habilitado.',
+            ]);
+        }
+    }
 
     /* ---------------------------------------------------------------------
      | Relaciones

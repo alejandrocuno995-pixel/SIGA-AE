@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
-use App\Models\Enrollment;
 use App\Services\AcademicService;
+use App\Services\StudentAcademicRecords;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -18,24 +18,16 @@ class GradeController extends Controller
      */
     public function index(Request $request): View
     {
-        $enrollment = $request->user()->currentEnrollments()
-            ->with([
-                'offering.course',
-                'offering.period',
-                'offering.teacher',
-                'offering.evaluations',
-                'offering.attendanceSessions',
-                'grades',
-                'attendanceRecords',
-            ])
-            ->first();
-
-        abort_if($enrollment === null, 404);
+        $selection = app(StudentAcademicRecords::class)->selection($request);
+        $enrollment = $selection['enrollment'];
+        if (! $enrollment) {
+            return view('student.empty', $selection);
+        }
 
         $summary = $this->academic->summary($enrollment);
         $scores = $enrollment->grades->keyBy('evaluation_id');
 
-        return view('student.grades', [
+        return view('student.grades', $selection + [
             'student' => $request->user(),
             'enrollment' => $enrollment,
             'evaluations' => $enrollment->offering->evaluations,

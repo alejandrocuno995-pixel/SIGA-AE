@@ -10,7 +10,9 @@ use App\Models\Enrollment;
 use App\Services\AcademicService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -63,19 +65,25 @@ class AttendanceController extends Controller
 
         $validated = $request->validate([
             'date' => ['required', 'date'],
+            'number' => ['nullable', 'integer', 'min:1', 'max:65535'],
             'topic' => ['nullable', 'string', 'max:120'],
         ], [], [
             'date' => 'fecha',
             'topic' => 'tema',
         ]);
 
-        $number = (int) $offering->attendanceSessions()->max('number') + 1;
+        $session = DB::transaction(function () use ($offering, $validated) {
+            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $number = $validated['number'] ?? ((int) $offering->attendanceSessions()->max('number') + 1);
+            if ($number > 65535 || $offering->attendanceSessions()->where('number', $number)->exists()) {
+                throw ValidationException::withMessages(['number' => 'El número de sesión ya existe o está fuera del rango permitido.']);
+            }
 
-        $session = $offering->attendanceSessions()->create([
-            'number' => $number,
-            'date' => $validated['date'],
-            'topic' => $validated['topic'] ?? null,
-        ]);
+            return $offering->attendanceSessions()->create([
+                'number' => $number, 'date' => $validated['date'], 'topic' => $validated['topic'] ?? null,
+            ]);
+        });
+        $number = $session->number;
 
         return redirect()
             ->route('teacher.attendance.index', ['curso' => $offering->id, 'sesion' => $session->id])
@@ -96,48 +104,26 @@ class AttendanceController extends Controller
             'statuses' => 'asistencia',
         ]);
 
-        $enrollmentIds = $offering->enrollments()
-            ->where('status', Enrollment::STATUS_ENROLLED)
-            ->pluck('id');
-
-        foreach ($validated['statuses'] as $enrollmentId => $status) {
-            if (! $enrollmentIds->contains((int) $enrollmentId)) {
-                continue;
+        DB::transaction(function () use ($offering, $session, $validated) {
+            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $enrollmentIds = $offering->enrollments()->where('status', Enrollment::STATUS_ENROLLED)->pluck('id')->all();
+            foreach ($validated['statuses'] as $enrollmentId => $status) {
+                if (! in_array((int) $enrollmentId, $enrollmentIds, true)) {
+                    throw ValidationException::withMessages(['statuses' => 'La matrícula no pertenece a los estudiantes activos de este curso.']);
+                }
+                $data = ['status' => $status];
+                if ($status !== AttendanceRecord::ABSENT_JUSTIFIED) {
+                    $data += ['justification' => null, 'justification_document_number' => null, 'justified_by' => null, 'justified_at' => null];
+                }
+                AttendanceRecord::updateOrCreate(
+                    ['attendance_session_id' => $session->id, 'enrollment_id' => (int) $enrollmentId], $data
+                );
             }
-
-            AttendanceRecord::updateOrCreate(
-                ['attendance_session_id' => $session->id, 'enrollment_id' => (int) $enrollmentId],
-                ['status' => $status]
-            );
-        }
+        });
 
         return redirect()
             ->route('teacher.attendance.index', ['curso' => $offering->id, 'sesion' => $session->id])
             ->with('status', 'La asistencia de la sesión se guardó correctamente.');
-    }
-
-    /**
-     * Convierte una falta injustificada en justificada.
-     */
-    public function justify(Request $request, AttendanceRecord $record): RedirectResponse
-    {
-        $session = $record->session;
-        $offering = $this->offeringOrFail($request, $session->course_offering_id);
-
-        $validated = $request->validate([
-            'justification' => ['nullable', 'string', 'max:160'],
-        ], [], [
-            'justification' => 'sustento',
-        ]);
-
-        $record->update([
-            'status' => AttendanceRecord::ABSENT_JUSTIFIED,
-            'justification' => $validated['justification'] ?? 'Justificación registrada por el docente.',
-        ]);
-
-        return redirect()
-            ->route('teacher.attendance.index', ['curso' => $offering->id, 'sesion' => $session->id])
-            ->with('status', 'La falta se justificó correctamente.');
     }
 
     /**

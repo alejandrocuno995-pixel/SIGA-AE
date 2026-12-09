@@ -24,8 +24,13 @@ class AttendanceRecord extends Model
     ];
 
     protected $fillable = [
-        'attendance_session_id', 'enrollment_id', 'status', 'justification',
+        'attendance_session_id', 'enrollment_id', 'status', 'justification', 'justification_document_number', 'justified_by', 'justified_at',
     ];
+
+    protected function casts(): array
+    {
+        return ['justified_at' => 'datetime'];
+    }
 
     public function session(): BelongsTo
     {

@@ -55,6 +55,8 @@
                                 <input type="hidden" name="course_offering_id" value="{{ $offering->id }}">
 
                                 <div class="field">
+                                    <label class="field-label" for="session_number">Número de sesión</label>
+                                    <input id="session_number" name="number" type="number" min="1" max="65535" class="input input-sm" value="{{ ($sessions->max('number') ?? 0) + 1 }}" required>
                                     <label class="field-label" for="session_date">Fecha</label>
                                     <input id="session_date" name="date" type="date" class="input input-sm"
                                            value="{{ now()->toDateString() }}">
@@ -102,6 +104,7 @@
                         @csrf
                         @method('PUT')
 
+                        <button type="button" class="btn btn-secondary btn-sm mt-16" onclick="this.form.querySelectorAll('input[type=radio][value=P]').forEach(input => input.checked = true)">Marcar todos presentes</button>
                         <div class="table-wrap mt-16">
                             <table class="table">
                                 <thead>
@@ -207,11 +210,7 @@
                                         <td>Sesión {{ $record->session->number }}</td>
                                         <td>{{ $record->session->date->format('d/m/Y') }}</td>
                                         <td class="actions">
-                                            <form method="POST" action="{{ route('teacher.attendance.justify', $record) }}">
-                                                @csrf
-                                                @method('PUT')
-                                                <button type="submit" class="btn-link">Justificar</button>
-                                            </form>
+                                            @include('partials.justify-absence', ['justifyRoute' => 'teacher.attendance.justify'])
                                         </td>
                                     </tr>
                                 @endforeach

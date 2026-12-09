@@ -89,6 +89,7 @@
             </div>
         </div>
 
+        @include('partials.grading-window')
         @if ($evaluation)
             <div class="form-actions mt-16">
             <a class="btn btn-secondary" href="{{ route('criterios.index', $offering) }}">Configurar criterios y recuperación</a>
@@ -117,7 +118,7 @@
                                             <td>{{ $enrollment->student->username }}</td>
                                             <td>{{ $enrollment->student->full_name }}</td>
                                             <td class="num">
-                                                <input type="number"
+                                                <input @readonly(! $offering->gradesAreOpen()) type="number"
                                                        name="scores[{{ $enrollment->id }}]"
                                                        class="input input-sm input-score mono-num"
                                                        min="0"

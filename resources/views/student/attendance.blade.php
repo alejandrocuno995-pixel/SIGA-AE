@@ -3,6 +3,7 @@
 @section('title', 'Mi asistencia')
 
 @section('content')
+    @include('student.record-selection')
     <div class="page-head">
         <div>
             <h1 class="page-title">Mi asistencia</h1>

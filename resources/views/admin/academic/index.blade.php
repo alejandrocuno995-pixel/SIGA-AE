@@ -1718,4 +1718,5 @@
 })();
 </script>
 
+    @include('admin.academic.completion')
 @endsection

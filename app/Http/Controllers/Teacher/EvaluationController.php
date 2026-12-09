@@ -152,20 +152,24 @@ class EvaluationController extends Controller
             'scores' => 'notas',
         ]);
 
-        $enrollmentIds = $offering->enrollments()
-            ->where('status', Enrollment::STATUS_ENROLLED)
-            ->pluck('id');
-
-        foreach ($validated['scores'] ?? [] as $enrollmentId => $score) {
-            if (! $enrollmentIds->contains((int) $enrollmentId)) {
-                continue;
+        DB::transaction(function () use ($offering, $evaluation, $validated) {
+            $locked = CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked->ensureGradesAreOpen();
+            $evaluation->refresh();
+            abort_unless($evaluation->is_active && $evaluation->is_gradable, 404);
+            $enrollmentIds = $offering->enrollments()->where('status', Enrollment::STATUS_ENROLLED)->pluck('id')->all();
+            foreach ($validated['scores'] ?? [] as $enrollmentId => $score) {
+                if (! in_array((int) $enrollmentId, $enrollmentIds, true)) {
+                    throw ValidationException::withMessages(['scores' => 'La matrícula no pertenece a los estudiantes activos de este curso.']);
+                }
+                $key = ['enrollment_id' => (int) $enrollmentId, 'evaluation_id' => $evaluation->id];
+                if ($score === null || $score === '') {
+                    Grade::where($key)->delete();
+                } else {
+                    Grade::updateOrCreate($key, ['score' => $score]);
+                }
             }
-
-            Grade::updateOrCreate(
-                ['enrollment_id' => (int) $enrollmentId, 'evaluation_id' => $evaluation->id],
-                ['score' => $score === '' ? null : $score]
-            );
-        }
+        });
 
         return redirect()
             ->route('teacher.evaluations.index', [

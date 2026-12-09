@@ -44,4 +44,12 @@
             </tbody>
         </table>
     </div>
+    <div class="card mt-18"><div class="card-body">
+        <h2 class="card-title">Justificar faltas</h2>
+        @forelse ($pending as $record)
+            <details class="mt-16"><summary>{{ $record->enrollment->student->full_name }} · {{ $record->session->offering->course->name }} · Sesión {{ $record->session->number }} ({{ $record->session->date->format('d/m/Y') }})</summary>
+                @include('partials.justify-absence', ['justifyRoute' => 'admin.attendance.justify'])
+            </details>
+        @empty <p class="muted">No hay faltas injustificadas pendientes.</p> @endforelse
+    </div></div>
 @endsection

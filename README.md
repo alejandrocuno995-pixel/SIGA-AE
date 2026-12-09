@@ -23,18 +23,24 @@ La entrega nueva de Johan (grupo 3) sigue pendiente. El sistema conserva la asis
 
 - Evaluaciones con capacidades, indicadores, porcentajes decimales, recuperación y cálculo en vivo.
 - Matrículas con retiro que conserva notas y asistencia, y protección contra cambios que transfieran el historial a otro estudiante.
-- Actas y boletas PDF, y exportación de asistencia a Excel y CSV.
+- Actas y boletas PDF, incluida la boleta de todos los cursos del período, y asistencia en Excel y CSV.
+- Matrícula masiva, justificaciones con motivo y documento por docente o administrador, y marcado de todos presentes.
+- Apertura y cierre del registro de notas por curso y fechas; consulta del historial académico propio por período y curso.
+- Pruebas automáticas en SQLite y MySQL 8 desde GitHub Actions; registro local en [verificación del sistema](docs/VERIFICACION_SISTEMA.md).
 - Seguimiento de requisitos y pendientes: [cumplimiento del plan](docs/CUMPLIMIENTO_PLAN.md).
 
 ## Base de la aplicación
 
-La base es el avance de programación compartido por Jhonathan: Laravel 12, PHP 8.2 o superior, vistas Blade y SQLite. Ya incluye pantallas y flujos de los distintos módulos; cada grupo debe revisar su parte y completar o ajustar lo necesario. No hace falta volver a crear el proyecto.
+La base es el avance de programación compartido por Jhonathan: Laravel 12, PHP 8.2 o superior y vistas Blade. Su configuración original usaba SQLite; ahora `.env.example` propone MySQL. Ya incluye pantallas y flujos de los distintos módulos; cada grupo debe revisar su parte y completar o ajustar lo necesario. No hace falta volver a crear el proyecto.
 
-Los estilos se sirven como CSS propio. Para ejecutar esta versión no se necesita Node.js, npm, Apache ni MySQL. Composer sí es necesario.
+Los estilos se sirven como CSS propio; no se necesita compilar con npm. La configuración recomendada usa PHP 8.2 o superior, Composer y la conexión MySQL, conforme al plan. XAMPP proporciona PHP y MariaDB, compatible con esa conexión. Apache es opcional cuando se utiliza `php artisan serve`. Laravel 12 es la versión real del avance integrado; el cronograma menciona 10/11 como referencia.
 
 ## Ejecutar por primera vez en Windows
 
-Abrir PowerShell o la terminal de Visual Studio Code:
+1. Iniciar **MySQL** desde el panel de XAMPP.
+2. Crear una base vacía llamada `siga_ae` desde phpMyAdmin o el cliente MySQL: `CREATE DATABASE siga_ae CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`.
+3. Abrir PowerShell o la terminal de Visual Studio Code. Si `php` no se reconoce, agregar `C:\xampp82\php` o `C:\xampp\php` al PATH.
+4. Clonar e instalar:
 
 ```powershell
 git clone https://github.com/alejandrocuno995-pixel/SIGA-AE.git
@@ -42,12 +48,11 @@ cd SIGA-AE
 composer install
 Copy-Item .env.example .env
 php artisan key:generate
-New-Item -ItemType File -Path database/database.sqlite
 php artisan migrate --seed
 php artisan serve
 ```
 
-Abrir http://127.0.0.1:8000. En las siguientes ejecuciones basta con `php artisan serve`. Si se usa otra carpeta de clonación, ajustar el comando `cd`.
+Antes de migrar, revisar en `.env` el puerto, usuario y contraseña de MySQL de esa computadora. Abrir http://127.0.0.1:8000. En las siguientes ejecuciones iniciar MySQL y ejecutar `iniciar.bat` o `php artisan serve`. Si se usa otra carpeta de clonación, ajustar el comando `cd`.
 
 Las migraciones y los datos de demostración se generan en la computadora de cada integrante. El archivo `.env` y la base SQLite local no se suben al repositorio.
 
@@ -117,3 +122,11 @@ php artisan test
 ```
 
 Las pruebas usan una base SQLite en memoria, separada de los datos de trabajo. GitHub Actions también ejecuta las pruebas al subir cambios o abrir un pull request.
+
+## SQLite para desarrollo opcional
+
+Después de copiar `.env.example`, cambiar `DB_CONNECTION=sqlite`, eliminar o comentar `DB_DATABASE=siga_ae` y crear `database/database.sqlite`. Ejecutar las migraciones y los datos de demostración únicamente en una base nueva. La alternativa SQLite no sustituye la validación del plan con MySQL.
+
+## Publicación
+
+Todavía no se ha asignado un servidor. El código integrado está en GitHub; el despliegue público, la base remota y HTTPS quedan pendientes. No colocar `.env`, contraseñas, bases locales ni `vendor` en Git.
