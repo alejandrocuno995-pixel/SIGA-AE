@@ -22,3 +22,7 @@ Al entregar un avance, agregar la fecha, los archivos principales modificados, c
 ## Pendientes
 
 Registrar aquí lo que el grupo identifique al revisar la base inicial.
+
+## Entrega recibida
+
+El código compartido por Jack está en `entregas/grupo-4/modulo4`. Consultar [el estado de integración](ENTREGA_JACK.md) antes de incorporarlo a la aplicación.
