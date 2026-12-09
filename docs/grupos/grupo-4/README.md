@@ -25,4 +25,4 @@ Registrar aquí lo que el grupo identifique al revisar la base inicial.
 
 ## Entrega recibida
 
-El código compartido por Jack está en `entregas/grupo-4/modulo4`. Consultar [el estado de integración](ENTREGA_JACK.md) antes de incorporarlo a la aplicación.
+Los criterios, la matriz y el cálculo se adaptaron a los modelos compartidos en la rama `integracion/modulos-disponibles`. Consultar [el estado de integración](ENTREGA_JACK.md) para localizar las rutas, modelos y pruebas activos.

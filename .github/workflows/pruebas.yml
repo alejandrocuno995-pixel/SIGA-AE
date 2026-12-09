@@ -2,7 +2,7 @@ name: Pruebas de SIGA-AE
 
 on:
   push:
-    branches: [main, 'grupo-*/**']
+    branches: [main, 'grupo-*/**', 'integracion/**']
   pull_request:
     branches: [main]
 

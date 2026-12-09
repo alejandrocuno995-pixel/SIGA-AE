@@ -8,13 +8,28 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Evaluation extends Model
 {
-    protected $fillable = ['course_offering_id', 'name', 'weight', 'sort_order'];
+    public const TYPES = [
+        'CAPACIDAD' => 'Capacidad',
+        'INDICADOR' => 'Indicador',
+        'EVALUACION_CONTINUA' => 'Evaluación continua',
+        'EVALUACION_FINAL' => 'Evaluación final',
+        'RECUPERACION' => 'Recuperación',
+    ];
+
+    protected $fillable = [
+        'course_offering_id', 'name', 'weight', 'sort_order', 'type',
+        'indicator_number', 'grade_number', 'is_gradable', 'is_active',
+    ];
 
     protected function casts(): array
     {
         return [
-            'weight' => 'integer',
+            'weight' => 'float',
             'sort_order' => 'integer',
+            'indicator_number' => 'integer',
+            'grade_number' => 'integer',
+            'is_gradable' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

@@ -39,7 +39,9 @@ class CourseOffering extends Model
 
     public function evaluations(): HasMany
     {
-        return $this->hasMany(Evaluation::class)->orderBy('sort_order');
+        return $this->hasMany(Evaluation::class)
+            ->where('is_active', true)->where('is_gradable', true)
+            ->orderBy('sort_order')->orderBy('id');
     }
 
     public function attendanceSessions(): HasMany

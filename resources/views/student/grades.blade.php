@@ -50,7 +50,7 @@
                                 <td class="num">{{ $evaluation->weight }} %</td>
                                 <td class="num mono-num">{{ $score === null ? '—' : number_format($score, 2) }}</td>
                                 <td class="num mono-num">
-                                    {{ $score === null ? '—' : number_format($score * $evaluation->weight / 100, 2) }}
+                                    {{ $evaluation->type === 'RECUPERACION' ? 'Recuperación' : ($score === null ? '—' : number_format($score * $evaluation->weight / 100, 2)) }}
                                 </td>
                             </tr>
                         @endforeach
@@ -61,6 +61,7 @@
             <p class="table-caption">
                 Nota final = promedio ponderado redondeado · Escala 0 a {{ config('institution.grading.max') }} ·
                 Se aprueba con nota final mayor o igual a {{ $passingGrade }}.
+                La recuperación mejora la nota final cuando supera el resultado ordinario; no agrega peso al 100 %.
             </p>
         </div>
     </div>

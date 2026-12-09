@@ -1,23 +1,26 @@
-# Entrega del grupo 4
+# Integración del módulo 4
 
-Se recibió el módulo de criterios de evaluación y calificaciones compartido por Jack en `SIGA-modulo4.zip`. Los archivos originales están en [entregas/grupo-4/modulo4](../../../entregas/grupo-4/modulo4), sin modificar su contenido.
+El trabajo se revisa y versiona en GitHub. La rama `integracion/modulos-disponibles` reúne las funciones del grupo 4 con los modelos, permisos y reportes de la aplicación.
 
-## Estado de integración
+## Archivos activos
 
-La entrega está disponible para revisión. Todavía no está conectada a la aplicación principal.
+- [Rutas de criterios y matriz](../../../routes/modulo4.php).
+- [Controlador de criterios](../../../app/Http/Controllers/CriterioEvaluacionController.php).
+- [Controlador de calificaciones](../../../app/Http/Controllers/CalificacionController.php).
+- [Modelo de evaluaciones](../../../app/Models/Evaluation.php).
+- [Cálculo de promedios](../../../app/Services/CalculoPromedioService.php).
+- [Reglas académicas compartidas](../../../app/Services/AcademicService.php).
+- [Matriz interactiva](../../../public/js/grade-matrix.js).
+- [Pruebas de integración](../../../tests/Feature/ModuleFourIntegrationTest.php).
 
-Antes de integrarla hay que resolver estas diferencias:
+La migración `2026_12_09_120000_extend_evaluations_for_module_four.php` amplía la tabla compartida `evaluations`. Las notas se guardan en `grades` y se vinculan con `enrollments`; las actas, boletas y consultas utilizan los mismos registros y cálculos.
 
-- Usa `CargaLectiva`, `Matricula`, `Docente` y `Estudiante`; la aplicación actual usa `CourseOffering`, `Enrollment` y `User`.
-- Sus migraciones dependen de las tablas `carga_lectiva`, `matricula`, `docente` y `estudiante`, que no existen en la base actual. También contienen sentencias `ALTER TABLE ... ADD CONSTRAINT` que requieren adaptación para SQLite.
-- Sus rutas y comprobaciones usan los roles `administrador` y `docente`; la aplicación compara los nombres `Administrador`, `Docente` y `Estudiante`.
-- Las vistas requieren Bootstrap, mientras que la aplicación tiene estilos propios.
-- El cálculo considera aprobado desde 11; la configuración actual del equipo usa 13. Hay que acordar y unificar esa regla.
+## Funcionamiento
 
-La carpeta de entrega conserva las migraciones y rutas separadas de las que ejecuta Laravel, para que recibir el código no altere la aplicación que ya funciona.
+Administradores y docentes autorizados acceden a los criterios y a la matriz desde Evaluaciones. Los criterios ordinarios activos y calificables deben sumar 100 % para producir nota final. La recuperación tiene peso 0 y solo mejora la nota final ordinaria completa. La condición DPI prevalece.
 
-## Archivos recibidos
+La matriz valida notas de 0 a 20 con hasta dos decimales y guarda por AJAX. Un criterio con notas se desactiva para conservar su historial. La aprobación se toma de `config/institution.php` y actualmente utiliza 13. Confirmar con el docente las reglas institucionales definitivas de evaluación y recuperación.
 
-16 archivos: modelos, controladores, solicitudes de validación, servicio de promedios, migraciones, vistas Blade, rutas, pruebas y README de instalación.
+## Verificación
 
-SHA-256 del ZIP recibido: `6dfb4ffbc8729cc767df9c58e19e8651de7017785bab9769d6ced0671f72132d`.
+Ejecutar `php artisan test`. La integración pasó 67 pruebas con 268 verificaciones. El historial Git permite identificar los aportes y las adaptaciones efectuadas.

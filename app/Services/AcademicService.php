@@ -57,35 +57,15 @@ class AcademicService
     {
         $enrollment->loadMissing(['grades', 'offering.evaluations']);
 
-        $evaluations = $enrollment->offering->evaluations;
+        $criteria = $enrollment->offering->evaluations->map(fn ($item) => (object) [
+            'id_criterio' => $item->id, 'porcentaje' => $item->weight,
+            'tipo' => $item->type, 'estado' => $item->is_active, 'es_calificable' => $item->is_gradable,
+        ]);
+        $result = (new CalculoPromedioService($this->passingGrade()))->calcular(
+            $criteria, $enrollment->grades->pluck('score', 'evaluation_id')
+        );
 
-        if ($evaluations->isEmpty()) {
-            return [null, null];
-        }
-
-        $scores = $enrollment->grades->keyBy('evaluation_id');
-
-        $weighted = 0.0;
-        $weights = 0;
-
-        foreach ($evaluations as $evaluation) {
-            $score = $scores->get($evaluation->id)?->score;
-
-            if ($score === null) {
-                return [null, null];
-            }
-
-            $weighted += $score * $evaluation->weight;
-            $weights += $evaluation->weight;
-        }
-
-        if ($weights === 0) {
-            return [null, null];
-        }
-
-        $average = round($weighted / $weights, 2);
-
-        return [$average, (int) round($average)];
+        return [$result['completo'] ? $result['parcial'] : null, $result['final']];
     }
 
     /**

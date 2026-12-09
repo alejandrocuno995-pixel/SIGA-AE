@@ -35,9 +35,50 @@
 
         <div class="card">
             <div class="card-body">
-                <h2 class="card-title">Evaluaciones del curso</h2>
+                <div class="card-head-row">
+                    <h2 class="card-title mb-0">Evaluaciones del curso</h2>
+                    <a class="btn btn-secondary btn-sm"
+                       href="{{ route('teacher.evaluations.index', ['curso' => $offering->id, 'evaluacion' => $evaluation?->id, 'agregar' => 1]) }}">+ Agregar evaluación</a>
+                </div>
 
-                <div class="tabs">
+                @if (request()->boolean('agregar') || (old('course_offering_id') == $offering->id && $errors->any()))
+                    <form class="mt-16" method="POST" action="{{ route('teacher.evaluations.store') }}">
+                        @csrf
+                        <input type="hidden" name="course_offering_id" value="{{ $offering->id }}">
+
+                        <h3 class="card-title">Nueva evaluación</h3>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label class="field-label" for="evaluation_name">Nombre de la evaluación</label>
+                                <input id="evaluation_name" name="name" class="input" type="text"
+                                       value="{{ old('name') }}" placeholder="Ej. Proyecto final" maxlength="150" required>
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="evaluation_weight">Porcentaje de la nueva evaluación (%)</label>
+                                <input id="evaluation_weight" name="weight" class="input" type="number"
+                                       value="{{ old('weight') }}" min="0.01" max="100" step="0.01" required>
+                            </div>
+                        </div>
+
+                        <p class="muted small">Distribuye los porcentajes para que todas las evaluaciones, incluida la nueva, sumen 100 %. Las notas ya registradas se conservarán.</p>
+                        <div class="form-grid mt-16">
+                            @foreach ($evaluations->where('type', '!=', 'RECUPERACION') as $item)
+                                <div class="field">
+                                    <label class="field-label" for="evaluation_weight_{{ $item->id }}">{{ $item->name }} (%)</label>
+                                    <input id="evaluation_weight_{{ $item->id }}" name="weights[{{ $item->id }}]"
+                                           class="input" type="number" min="0.01" max="100" step="0.01"
+                                           value="{{ old('weights.'.$item->id, $item->weight) }}" required>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Guardar evaluación</button>
+                            <a class="btn btn-secondary" href="{{ route('teacher.evaluations.index', ['curso' => $offering->id, 'evaluacion' => $evaluation?->id]) }}">Cancelar</a>
+                        </div>
+                    </form>
+                @endif
+
+                <div class="tabs mt-16">
                     @foreach ($evaluations as $item)
                         <a href="{{ route('teacher.evaluations.index', ['curso' => $offering->id, 'evaluacion' => $item->id]) }}"
                            class="tab {{ $evaluation && $evaluation->id === $item->id ? 'is-active' : '' }}">
@@ -49,7 +90,11 @@
         </div>
 
         @if ($evaluation)
-            <div class="card mt-18">
+            <div class="form-actions mt-16">
+            <a class="btn btn-secondary" href="{{ route('criterios.index', $offering) }}">Configurar criterios y recuperación</a>
+            <a class="btn btn-primary" href="{{ route('calificaciones.index', $offering) }}">Matriz de calificaciones</a>
+        </div>
+        <div class="card mt-18">
                 <div class="card-body">
                     <h2 class="card-title">Registrar notas · {{ $evaluation->name }} ({{ $evaluation->weight }} %)</h2>
 

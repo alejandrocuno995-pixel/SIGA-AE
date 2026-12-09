@@ -150,10 +150,6 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::delete('/configuracion/secciones/{offering}', [AcademicController::class, 'destroyOffering'])
                 ->name('academic.offerings.destroy');
 
-            // Actualizar un curso abierto
-            Route::put('/configuracion/secciones/{offering}', [AcademicController::class, 'updateOffering'])
-                ->name('academic.offerings.update');
-
             /*
             |--------------------------------------------------------------------------
             | Matrículas
@@ -221,6 +217,10 @@ Route::middleware(['auth', 'password.change'])->group(function () {
                 ->middleware('permission:notas.registrar')
                 ->name('evaluations.index');
 
+            Route::post('/evaluaciones', [TeacherEvaluationController::class, 'storeEvaluation'])
+                ->middleware('permission:notas.registrar')
+                ->name('evaluations.store');
+
             Route::put('/evaluaciones/{evaluation}', [TeacherEvaluationController::class, 'store'])
                 ->middleware('permission:notas.registrar')
                 ->name('evaluations.update');
@@ -282,3 +282,5 @@ Route::middleware(['auth', 'password.change'])->group(function () {
                 ->name('attendance');
         });
 });
+
+require __DIR__.'/modulo4.php';

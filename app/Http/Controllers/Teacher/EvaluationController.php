@@ -10,6 +10,8 @@ use App\Models\Grade;
 use App\Services\AcademicService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class EvaluationController extends Controller
@@ -55,6 +57,80 @@ class EvaluationController extends Controller
     }
 
     /**
+     * Agrega una evaluación y conserva una distribución total de 100 %.
+     */
+    public function storeEvaluation(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'course_offering_id' => ['required', 'integer'],
+            'name' => ['required', 'string', 'max:150'],
+            'weight' => ['required', 'numeric', 'min:0.01', 'max:100', 'decimal:0,2'],
+            'weights' => ['sometimes', 'array'],
+            'weights.*' => ['required', 'numeric', 'min:0.01', 'max:100', 'decimal:0,2'],
+        ], [], [
+            'course_offering_id' => 'curso',
+            'name' => 'nombre de la evaluación',
+            'weight' => 'porcentaje de la nueva evaluación',
+            'weights.*' => 'porcentaje de la evaluación existente',
+        ]);
+
+        $evaluation = DB::transaction(function () use ($validated, $request) {
+            $offering = CourseOffering::forTeacher($request->user())
+                ->whereKey($validated['course_offering_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $all = Evaluation::where('course_offering_id', $offering->id)->get();
+            $existing = $offering->evaluations()->where('type', '!=', 'RECUPERACION')->get();
+            $weights = $validated['weights'] ?? [];
+
+            if (count($weights) !== $existing->count()
+                || $existing->contains(fn (Evaluation $item) => ! array_key_exists($item->id, $weights))) {
+                throw ValidationException::withMessages([
+                    'weights' => 'Revisa los porcentajes de todas las evaluaciones del curso. Si otro docente realizó cambios, actualiza la página.',
+                ]);
+            }
+
+            if (abs(array_sum($weights) + (float) $validated['weight'] - 100) > 0.001) {
+                throw ValidationException::withMessages([
+                    'weight' => 'Los porcentajes de las evaluaciones existentes y la nueva deben sumar 100 %.',
+                ]);
+            }
+
+            $name = trim($validated['name']);
+            if ($name === '' || $all->contains(fn (Evaluation $item) => mb_strtolower(trim($item->name)) === mb_strtolower($name))) {
+                throw ValidationException::withMessages([
+                    'name' => 'Escribe un nombre de evaluación que no se repita en este curso.',
+                ]);
+            }
+
+            $order = (int) ($all->max('sort_order') ?? 0) + 1;
+            if ($order > 999) {
+                throw ValidationException::withMessages([
+                    'name' => 'Este curso alcanzó el límite de evaluaciones.',
+                ]);
+            }
+
+            foreach ($existing as $item) {
+                $item->update(['weight' => (float) $weights[$item->id]]);
+            }
+
+            return $offering->evaluations()->create([
+                'name' => $name,
+                'weight' => (float) $validated['weight'],
+                'sort_order' => $order,
+            ]);
+        });
+
+        return redirect()
+            ->route('teacher.evaluations.index', [
+                'curso' => $evaluation->course_offering_id,
+                'evaluacion' => $evaluation->id,
+            ])
+            ->with('status', "La evaluación «{$evaluation->name}» se agregó correctamente. Ya puedes registrar sus notas.");
+    }
+
+    /**
      * Guarda las notas de una evaluación.
      */
     public function store(Request $request, Evaluation $evaluation): RedirectResponse
@@ -63,9 +139,11 @@ class EvaluationController extends Controller
             ->where('teacher_id', $request->user()->id)
             ->firstOrFail();
 
+        abort_unless($evaluation->is_active && $evaluation->is_gradable, 404);
+
         $validated = $request->validate([
             'scores' => ['array'],
-            'scores.*' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'scores.*' => ['nullable', 'numeric', 'min:0', 'max:20', 'decimal:0,2'],
         ], [
             'scores.*.numeric' => 'La nota debe ser un número entre 0 y 20.',
             'scores.*.min' => 'La nota no puede ser menor que 0.',

@@ -22,6 +22,8 @@ Funciona con XAMPP, Laragon o el servidor embebido de PHP.
 
 ## 2. Instalación
 
+Los datos de demostración se cargan solo en una base nueva. Antes de actualizar una instalación con información, respaldar su base y usar únicamente `php artisan migrate`.
+
 ```bash
 # 1. Dependencias
 composer install
@@ -31,7 +33,7 @@ cp .env.example .env
 php artisan key:generate
 
 # 3. Base de datos (SQLite por defecto, no requiere configuración)
-php artisan migrate:fresh --seed
+php artisan migrate --seed
 
 # 4. Servidor
 php artisan serve
@@ -53,7 +55,7 @@ Tareas ya configuradas en `.vscode/tasks.json`:
 | Tarea | Atajo / uso |
 |---|---|
 | **Iniciar SIGA-AE** | `Ctrl + Shift + B` — levanta el servidor en el puerto 8000 |
-| Reiniciar base de datos | `php artisan migrate:fresh --seed` |
+| Actualizar estructura | `php artisan migrate` |
 | Ejecutar pruebas | `php artisan test` |
 | Limpiar cachés | `php artisan optimize:clear` |
 
@@ -78,7 +80,7 @@ Alternativas equivalentes:
    DB_USERNAME=root
    DB_PASSWORD=
    ```
-3. Ejecutar `php artisan migrate:fresh --seed`.
+3. Ejecutar `php artisan migrate --seed`.
 
 ## 3. Cuentas de demostración
 

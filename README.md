@@ -15,7 +15,18 @@ Repositorio de trabajo de los cuatro grupos de EFSRT IV, turno nocturno. Aquí r
 
 La rama `main` contiene la versión integrada. Cada grupo trabaja en su rama y presenta sus cambios mediante un pull request hacia `main`.
 
-## Base inicial
+## Estado de la integración (9 de diciembre de 2026)
+
+Se integraron la configuración académica y matrícula de Raúl, la creación de evaluaciones del avance actualizado de Jhonathan y los criterios y la matriz de calificaciones de Jack. Las notas alimentan el mismo cálculo usado por actas, boletas y consultas del estudiante.
+
+La entrega nueva de Johan (grupo 3) sigue pendiente. El sistema conserva la asistencia que ya tenía la base de Jhonathan; esto no significa que se haya recibido el avance de Johan.
+
+- Evaluaciones con capacidades, indicadores, porcentajes decimales, recuperación y cálculo en vivo.
+- Matrículas con retiro que conserva notas y asistencia, y protección contra cambios que transfieran el historial a otro estudiante.
+- Actas y boletas PDF, y exportación de asistencia a Excel y CSV.
+- Seguimiento de requisitos y pendientes: [cumplimiento del plan](docs/CUMPLIMIENTO_PLAN.md).
+
+## Base de la aplicación
 
 La base es el avance de programación compartido por Jhonathan: Laravel 12, PHP 8.2 o superior, vistas Blade y SQLite. Ya incluye pantallas y flujos de los distintos módulos; cada grupo debe revisar su parte y completar o ajustar lo necesario. No hace falta volver a crear el proyecto.
 
@@ -49,6 +60,21 @@ Estas cuentas pertenecen a los datos de prueba del proyecto:
 | Administrador | `admin` | `admin123` |
 | Docente | `ctorres` | `docente123` |
 | Estudiante | `2026002` | `estudiante123` |
+
+## Actualizar una instalación existente
+
+Primero guardar los cambios locales y hacer una copia de seguridad de la base de datos. En la rama integrada:
+
+```powershell
+git switch main
+git pull --ff-only origin main
+composer install
+php artisan migrate
+php artisan optimize:clear
+php artisan serve
+```
+
+La actualización usa migraciones adicionales. No se debe recrear ni sembrar una base que ya contiene información real.
 
 ## Cómo participar
 

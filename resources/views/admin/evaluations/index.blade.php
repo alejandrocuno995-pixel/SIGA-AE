@@ -37,6 +37,8 @@
                         <td class="num">{{ $offering->grades_registered }} / {{ $offering->grades_expected }}</td>
                         <td class="num">{{ $offering->grades_progress }} %</td>
                         <td class="actions">
+                            <a class="table-link" href="{{ route('criterios.index', $offering) }}">Criterios</a>
+                            <a class="table-link" href="{{ route('calificaciones.index', $offering) }}">Calificaciones</a>
                             <a href="{{ route('reports.acta', $offering) }}" class="table-link">Ver acta</a>
                         </td>
                     </tr>
