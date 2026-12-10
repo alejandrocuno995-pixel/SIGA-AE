@@ -1,0 +1,119 @@
+CONSULTAS SQL DE SIGA-AE
+
+Base: siga_ae_validacion
+Motor: MariaDB de XAMPP. Puerto de esta instalación: 3308.
+
+Contenido: 62 consultas en 10 archivos SQL.
+CÓMO EJECUTARLAS
+1. Abra phpMyAdmin y seleccione siga_ae_validacion.
+2. Abra un archivo .sql en VS Code y copie su contenido en la pestaña SQL de phpMyAdmin.
+3. Pulse Continuar. Cada SELECT presenta su propio resultado.
+4. Para ejecutar una consulta individual que use variables @, copie también USE y los SET del inicio del archivo.
+
+Todas las consultas son de lectura. USE selecciona la base y SET define variables de la sesión.
+Los valores SET no modifican usuarios, notas, asistencias ni plazos.
+No se muestran contraseñas, hashes ni tokens.
+
+PARÁMETROS
+@id_curso es course_offerings.id: el ID del curso abierto, no courses.id.
+El valor inicial 1 corresponde al curso abierto de demostración. Los IDs se consultan en el archivo 03.
+@id_estudiante se obtiene del usuario de demostración 2026002 y @id_docente del usuario ctorres.
+@id_periodo utiliza el período marcado como vigente. Puede sustituir los valores SET por los IDs que desea consultar.
+En asistencia se usa inicialmente la última fecha de sesión del curso.
+Si no existen registros que coincidan con el filtro, el resultado puede estar vacío.
+
+CRITERIOS DE LOS CONSOLIDADOS
+Nota aprobatoria: 13. DPI: porcentaje de faltas injustificadas superior al 30 %.
+El promedio queda pendiente si faltan notas ordinarias o sus porcentajes activos no suman 100 %.
+Se redondea el promedio ordinario a dos decimales y la nota final al entero más cercano, con medio punto hacia arriba.
+La primera recuperación activa y calificable por orden e ID solo puede mejorar una nota final ordinaria completa.
+DPI prevalece sobre la condición por nota. Las consultas muestran el estado de matrícula y conservan el historial de retirados.
+Las reglas corresponden a la configuración actual del proyecto. Si se modifican los parámetros del sistema, actualice los SET de los archivos 05 y 08.
+El archivo 07 calcula la fecha de Perú (UTC-5) y comprueba los plazos de notas.
+El archivo 09 detecta registros para revisar: cero filas significa que no encontró esa inconsistencia.
+Las consultas de permisos muestran las asignaciones guardadas. El administrador conserva acceso total en la aplicación y el estudiante consulta sus propios datos.
+
+ÍNDICE DE ARCHIVOS Y CONSULTAS
+
+01_Conexion_y_estructura.sql
+  Q001  Comprobar el motor, el puerto y la base seleccionada
+  Q002  Mostrar todas las tablas, incluidas las de soporte de Laravel
+  Q003  Consultar las columnas y tipos de las tablas
+  Q004  Consultar las claves foráneas
+  Q005  Consultar los índices y las restricciones de unicidad
+  Q006  Contar los registros principales con cantidades exactas
+  Q007  Ver las migraciones aplicadas
+
+02_Usuarios_y_perfiles.sql
+  Q008  Listar los usuarios y distinguir el usuario del código académico
+  Q009  Buscar por usuario, código, correo o nombre
+  Q010  Contar usuarios activos y bloqueados por perfil
+  Q011  Consultar los docentes
+  Q012  Revisar cuentas que todavía no tienen código académico
+  Q013  Consultar las asignaciones de permisos guardadas por perfil
+  Q014  Revisar el último acceso de cada cuenta
+
+03_Configuracion_academica.sql
+  Q015  Consultar los períodos y el período vigente
+  Q016  Consultar los programas de estudios
+  Q017  Consultar unidades didácticas con horas y créditos
+  Q018  Consultar los cursos abiertos con sus identificadores
+  Q019  Consultar la carga de un docente en el período seleccionado
+  Q020  Consultar cuántos cursos y matrículas tiene cada período
+
+04_Matriculas.sql
+  Q021  Listar las matrículas de un curso, incluyendo su estado
+  Q022  Consultar únicamente estudiantes matriculados en el curso
+  Q023  Consultar el historial de matrículas de un estudiante
+  Q024  Buscar estudiantes activos sin matrícula en el curso seleccionado
+  Q025  Contar las matrículas por estado en el período seleccionado
+
+05_Asistencia.sql
+  Q026  Consultar las sesiones del curso
+  Q027  Consultar el pase de lista de la fecha seleccionada
+  Q028  Consultar el detalle de asistencia de un estudiante
+  Q029  Consultar el consolidado y el porcentaje de faltas del curso
+  Q030  Consultar estudiantes que superan el límite de faltas
+  Q031  Consultar faltas justificadas con documento y responsable
+  Q032  Consultar los totales por sesión sin mezclar cursos
+
+06_Evaluaciones_y_notas.sql
+  Q033  Consultar los criterios del curso, incluidos los inactivos
+  Q034  Comprobar que los criterios ordinarios activos suman cien por ciento
+  Q035  Consultar todas las notas registradas del curso
+  Q036  Consultar notas y aportes ordinarios de un estudiante
+  Q037  Encontrar notas ordinarias que faltan por registrar
+  Q038  Consultar notas de recuperación
+  Q039  Revisar el avance de ingreso por evaluación
+
+07_Plazos_de_notas.sql
+  Q040  Consultar si el registro de notas está abierto según la fecha de Perú
+  Q041  Consultar la disponibilidad del día adicional del docente
+  Q042  Consultar solicitudes pendientes de todos los cursos
+  Q043  Consultar el estado y la respuesta de las solicitudes del curso
+  Q044  Consultar el historial de cambios de plazo del curso
+
+08_Actas_y_boletas.sql
+  Q045  Consultar el acta consolidada de un curso con las reglas del sistema
+  Q046  Consultar la boleta resumida de un estudiante en un período
+  Q047  Contar aprobados, desaprobados, pendientes y DPI de un curso
+
+09_Verificaciones_de_integridad.sql
+  Q048  Detectar usuarios sin perfil o con más de un perfil
+  Q049  Detectar códigos académicos repetidos
+  Q050  Detectar matrículas duplicadas
+  Q051  Detectar notas repetidas para la misma matrícula y evaluación
+  Q052  Detectar asistencias repetidas en la misma sesión y matrícula
+  Q053  Detectar notas fuera de la escala o vinculadas a otro curso
+  Q054  Detectar asistencias con estado inválido o pertenecientes a otro curso
+  Q055  Detectar cursos sin esquema ordinario completo
+  Q056  Detectar faltas justificadas sin motivo, documento o responsable
+  Q057  Detectar más de una solicitud pendiente para un mismo curso
+
+10_Consultas_rapidas_para_exponer.sql
+  Q058  Confirmar la base y el motor
+  Q059  Ver usuarios y códigos separados
+  Q060  Ver matrículas con estudiante y curso
+  Q061  Ver las asistencias guardadas más recientemente
+  Q062  Ver las notas guardadas más recientemente
+
