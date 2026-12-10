@@ -21,7 +21,7 @@
         </tr></thead><tbody>
         @foreach ($rows as $row)
             <tr data-dpi="{{ $row['condition'] === 'DPI' ? 1 : 0 }}">
-                <td>{{ $row['student']->username }}</td><td>{{ $row['student']->full_name }}</td>
+                <td>{{ $row['student']->academic_identifier }}</td><td>{{ $row['student']->full_name }}</td>
                 @foreach ($criteria as $criterion)
                     <td class="num"><input class="input input-sm input-score matrix-score" type="number" inputmode="decimal" min="0" max="20" step="0.01"
                         @readonly(! $offering->gradesAreOpen()) name="notas[{{ $row['enrollment']->id }}][{{ $criterion->id }}]"
@@ -34,7 +34,7 @@
             </tr>
         @endforeach
         </tbody></table></div>
-        <div class="form-actions"><button class="btn btn-primary" id="save-matrix">Guardar calificaciones</button><span class="muted small">La recuperación solo mejora la nota final. Aprobar requiere {{ $academic->passingGrade() }} o más y no superar el límite de inasistencias.</span></div>
+        <div class="form-actions"><button class="btn btn-primary" id="save-matrix" @disabled(! $offering->gradesAreOpen())>Guardar calificaciones</button><span class="muted small">La recuperación solo mejora la nota final. Aprobar requiere {{ $academic->passingGrade() }} o más y no superar el límite de inasistencias.</span></div>
     </form>
     <script src="{{ asset('js/grade-matrix.js') }}" defer></script>
     @endif

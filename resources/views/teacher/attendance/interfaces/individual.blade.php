@@ -4,7 +4,7 @@
 <p class="attendance-readonly">Solo lectura. Selecciona un estudiante del curso para consultar su historial.</p>
 <form method="GET" class="attendance-card attendance-filter-bar"><input type="hidden" name="curso" value="{{ $offering->id }}">
     <label class="attendance-field"><span>Estudiante</span><select name="matricula">
-        @foreach ($enrollments as $item)<option value="{{ $item->id }}" @selected($item->id === $selectedEnrollment?->id)>{{ $item->student->username }} · {{ $item->student->full_name }}</option>@endforeach
+        @foreach ($enrollments as $item)<option value="{{ $item->id }}" @selected($item->id === $selectedEnrollment?->id)>{{ $item->student->academic_identifier }} · {{ $item->student->full_name }}</option>@endforeach
     </select></label><button class="attendance-button attendance-button-primary">Consultar estudiante</button>
 </form>
 @if ($selectedEnrollment)

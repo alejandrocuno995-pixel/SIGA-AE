@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class RolePermissionSeeder extends Seeder
 {
     /**
-     * Roles del sistema y permisos configurables desde "Roles y permisos".
+     * Tres perfiles académicos con funciones definidas para el sistema.
      */
     public function run(): void
     {

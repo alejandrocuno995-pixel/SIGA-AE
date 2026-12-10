@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseOffering;
 use App\Models\Enrollment;
+use App\Models\GradingDeadlineEvent;
+use App\Models\GradingExtensionRequest;
 use App\Models\Period;
 use App\Models\Program;
 use App\Models\User;
@@ -38,6 +40,8 @@ class AcademicController extends Controller
                 ->orderBy('name')
                 ->get(),
 
+            'deadlineRequests' => GradingExtensionRequest::with(['offering.course', 'teacher', 'reviewer'])->latest()->get(),
+            'deadlineEvents' => GradingDeadlineEvent::with(['offering.course', 'actor'])->latest('id')->limit(50)->get(),
             'offerings' => CourseOffering::with([
                 'course.program',
                 'period',

@@ -151,7 +151,7 @@
         <tbody>
             @foreach ($rows as $row)
                 <tr>
-                    <td>{{ $row['student']->username }}</td>
+                    <td>{{ $row['student']->academic_identifier }}</td>
                     <td>{{ $row['student']->full_name }}</td>
                     @foreach ($evaluations as $evaluation)
                         @php $score = $row['scores']->get($evaluation->id)?->score; @endphp

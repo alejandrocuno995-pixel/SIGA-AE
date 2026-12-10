@@ -27,7 +27,7 @@
                     ->where('status', \App\Models\AttendanceRecord::ABSENT_UNJUSTIFIED)
                     ->whereHas('session', fn ($q) => $q->where('course_offering_id', $offering->id))
                     ->get()
-                    ->sortBy(fn ($record) => $record->enrollment->student->username);
+                    ->sortBy(fn ($record) => $record->enrollment->student->academic_identifier);
                 $dpiCount = collect($summary['rows'])
                     ->filter(fn ($row) => $row['attendance']['situation'] === \App\Services\AcademicService::DPI)
                     ->count();
@@ -166,7 +166,7 @@
                                         @foreach ($enrollments as $enrollment)
                                             @php $current = $records->get($enrollment->id)?->status ?? 'P'; @endphp
                                             <tr>
-                                                <td class="attendance-student-code">{{ $enrollment->student->username }}</td>
+                                                <td class="attendance-student-code">{{ $enrollment->student->academic_identifier }}</td>
                                                 <td class="attendance-student-name">{{ $enrollment->student->full_name }}</td>
                                                 @foreach (array_keys($statuses) as $code)
                                                     <td class="num attendance-choice-cell">
@@ -225,7 +225,7 @@
                             <tbody>
                                 @forelse ($summary['rows'] as $row)
                                     <tr>
-                                        <td class="attendance-student-code">{{ $row['student']->username }}</td>
+                                        <td class="attendance-student-code">{{ $row['student']->academic_identifier }}</td>
                                         <td class="attendance-student-name">{{ $row['student']->full_name }}</td>
                                         <td class="num">{{ $row['attendance']['p'] }}</td>
                                         <td class="num">{{ $row['attendance']['t'] }}</td>

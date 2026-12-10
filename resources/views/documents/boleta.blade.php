@@ -130,7 +130,7 @@
 
     <div class="meta">
         <span class="label">Estudiante:</span> {{ $student->full_name }}
-        &nbsp;&nbsp;<span class="label">Código:</span> {{ $student->username }}<br>
+        &nbsp;&nbsp;<span class="label">Código:</span> {{ $student->academic_identifier }}<br>
         <span class="label">Programa:</span> {{ $offering->course->program->name }}<br>
         <span class="label">Semestre:</span> {{ $offering->semester }}
         &nbsp;&nbsp;<span class="label">Sección:</span> {{ $offering->section }}

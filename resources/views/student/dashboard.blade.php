@@ -7,7 +7,7 @@
         <div>
             <h1 class="page-title">Mi información académica</h1>
             <p class="page-lead">
-                {{ $student->full_name }} · Código {{ $student->username }} · Período {{ $period?->name ?? '—' }}
+                {{ $student->full_name }} · Código {{ $student->academic_identifier }} · Período {{ $period?->name ?? '—' }}
             </p>
         </div>
     </div>

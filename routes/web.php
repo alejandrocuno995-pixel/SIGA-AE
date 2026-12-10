@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AcademicController;
 use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EvaluationController as AdminEvaluationController;
+use App\Http\Controllers\Admin\GradingDeadlineRequestController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Student\ReportCardController;
 use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Teacher\EvaluationController as TeacherEvaluationController;
+use App\Http\Controllers\Teacher\GradingDeadlineController;
 use App\Http\Controllers\Teacher\ReportController as TeacherReportController;
 use App\Http\Middleware\EnsureReportAccess;
 use Illuminate\Support\Facades\Route;
@@ -105,12 +107,6 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/roles', [RoleController::class, 'index'])
                 ->name('roles.index');
 
-            Route::post('/roles', [RoleController::class, 'store'])
-                ->name('roles.store');
-
-            Route::put('/roles/{role}/permisos', [RoleController::class, 'updatePermissions'])
-                ->name('roles.permissions');
-
             /*
             |--------------------------------------------------------------------------
             | Configuración académica
@@ -185,6 +181,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/evaluaciones', [AdminEvaluationController::class, 'index'])
                 ->name('evaluations.index');
 
+            Route::put('/plazos/solicitudes/{extensionRequest}', [GradingDeadlineRequestController::class, 'update'])->name('grading.requests.update');
+
             // Reportes
             Route::get('/reportes', [AdminReportController::class, 'index'])
                 ->name('reports.index');
@@ -241,6 +239,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::put('/evaluaciones/{evaluation}', [TeacherEvaluationController::class, 'store'])
                 ->middleware('permission:notas.registrar')
                 ->name('evaluations.update');
+
+            Route::post('/cursos/{offering}/plazo/ampliar-dia', [GradingDeadlineController::class, 'extend'])->middleware('permission:notas.registrar')->name('grading.extend');
+            Route::post('/cursos/{offering}/plazo/solicitudes', [GradingDeadlineController::class, 'store'])->middleware('permission:notas.registrar')->name('grading.requests.store');
 
             // Reportes
             Route::get('/reportes', [TeacherReportController::class, 'index'])

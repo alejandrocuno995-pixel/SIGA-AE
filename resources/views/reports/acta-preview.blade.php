@@ -41,7 +41,7 @@
             <tbody>
                 @foreach ($rows as $row)
                     <tr>
-                        <td>{{ $row['student']->username }}</td>
+                        <td>{{ $row['student']->academic_identifier }}</td>
                         <td>{{ $row['student']->full_name }}</td>
                         <td class="num mono-num">{{ $row['average'] === null ? '—' : number_format($row['average'], 2) }}</td>
                         <td class="num mono-num">{{ $row['final'] ?? '—' }}</td>

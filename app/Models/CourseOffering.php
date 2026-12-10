@@ -13,11 +13,31 @@ class CourseOffering extends Model
     protected $fillable = [
         'course_id', 'period_id', 'teacher_id', 'semester', 'section', 'turn',
         'grading_enabled', 'grading_starts_on', 'grading_ends_on',
+        'grading_admin_ends_on', 'grading_teacher_extended_at',
     ];
 
     protected function casts(): array
     {
-        return ['grading_enabled' => 'boolean', 'grading_starts_on' => 'date', 'grading_ends_on' => 'date'];
+        return ['grading_enabled' => 'boolean', 'grading_starts_on' => 'date', 'grading_ends_on' => 'date',
+            'grading_admin_ends_on' => 'date', 'grading_teacher_extended_at' => 'datetime'];
+    }
+
+    public function canTeacherExtend(): bool
+    {
+        return $this->grading_enabled && $this->grading_admin_ends_on && $this->grading_ends_on
+            && ! $this->grading_teacher_extended_at
+            && $this->grading_ends_on->eq($this->grading_admin_ends_on)
+            && $this->grading_admin_ends_on->copy()->addDay()->gte(today());
+    }
+
+    public function gradingExtensionRequests(): HasMany
+    {
+        return $this->hasMany(GradingExtensionRequest::class);
+    }
+
+    public function gradingDeadlineEvents(): HasMany
+    {
+        return $this->hasMany(GradingDeadlineEvent::class);
     }
 
     public function gradesAreOpen(): bool

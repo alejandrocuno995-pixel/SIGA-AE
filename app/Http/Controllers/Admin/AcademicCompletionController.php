@@ -6,22 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseOffering;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\GradingDeadlineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AcademicCompletionController extends Controller
 {
-    public function grading(Request $request, CourseOffering $offering)
+    public function grading(Request $request, CourseOffering $offering, GradingDeadlineService $service)
     {
         $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
             'grading_enabled' => ['required', 'boolean'],
             'grading_starts_on' => ['nullable', 'required_with:grading_ends_on', 'date_format:Y-m-d'],
             'grading_ends_on' => ['nullable', 'required_with:grading_starts_on', 'date_format:Y-m-d', 'after_or_equal:grading_starts_on'],
         ]);
-        DB::transaction(function () use ($offering, $data) {
-            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail()->update($data);
-        });
+        $reason = $data['reason'];
+        unset($data['reason']);
+        $service->configure($offering, $request->user(), $data, $reason);
 
         return redirect()->to(route('admin.academic.index').'#plazos-notas')->with('status', 'El plazo de notas se actualizó correctamente.');
     }

@@ -9,11 +9,13 @@
         <a class="btn btn-secondary" href="{{ route('calificaciones.index', $offering) }}">Registrar calificaciones</a>
     </div>
     <div class="notice">Porcentaje asignado: <strong>{{ number_format($total, 2) }} %</strong>. Los criterios activos y calificables deben sumar 100 % para calcular la nota final. La recuperación no suma porcentaje.</div>
+    @include('partials.grading-window')
     <div class="card mt-18"><div class="card-body">
         <h2 class="card-title">{{ $editing ? 'Editar criterio' : 'Agregar criterio' }}</h2>
         <form method="POST" action="{{ $editing ? route('criterios.update', [$offering, $editing]) : route('criterios.store', $offering) }}">
             @csrf
             @if ($editing) @method('PUT') @endif
+            <fieldset @disabled(! $offering->gradesAreOpen()) style="border:0;padding:0;margin:0">
             <div class="form-grid">
                 <div class="field"><label class="field-label" for="criterion_name">Nombre</label><input id="criterion_name" class="input" name="name" value="{{ old('name', $editing?->name) }}" maxlength="150" required></div>
                 <div class="field"><label class="field-label" for="criterion_type">Tipo</label><select id="criterion_type" name="type" class="select" required>
@@ -27,6 +29,7 @@
             <div class="field"><input type="hidden" name="is_gradable" value="0"><label><input type="checkbox" name="is_gradable" value="1" @checked(old('is_gradable', $editing?->is_gradable ?? true))> Permite registrar notas</label></div>
             <div class="field"><input type="hidden" name="is_active" value="0"><label><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $editing?->is_active ?? true))> Activo</label></div>
             <div class="form-actions"><button class="btn btn-primary">Guardar criterio</button>@if ($editing)<a class="btn btn-secondary" href="{{ route('criterios.index', $offering) }}">Cancelar edición</a>@endif</div>
+            </fieldset>
         </form>
     </div></div>
     <div class="card mt-18"><div class="card-body">

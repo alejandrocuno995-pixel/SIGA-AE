@@ -46,6 +46,8 @@ class EvaluationController extends Controller
         $summary = $offering ? $this->academic->offeringSummary($offering) : ['rows' => [], 'counts' => []];
 
         return view('teacher.evaluations.index', [
+            'deadlineRequests' => $offering ? $offering->gradingExtensionRequests()->with('reviewer')->latest()->get() : collect(),
+            'deadlineEvents' => $offering ? $offering->gradingDeadlineEvents()->with('actor')->latest('id')->limit(20)->get() : collect(),
             'offerings' => $offerings,
             'offering' => $offering,
             'evaluations' => $evaluations,
@@ -80,6 +82,7 @@ class EvaluationController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $offering->ensureGradesAreOpen();
             $all = Evaluation::where('course_offering_id', $offering->id)->get();
             $existing = $offering->evaluations()->where('type', '!=', 'RECUPERACION')->get();
             $weights = $validated['weights'] ?? [];

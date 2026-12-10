@@ -27,6 +27,7 @@ class CriterioEvaluacionController extends Controller
     public function store(CriterioEvaluacionRequest $request, CourseOffering $offering)
     {
         $this->save($offering, $request->validated());
+
         return redirect()->route('criterios.index', $offering)->with('status', 'Criterio agregado correctamente.');
     }
 
@@ -34,13 +35,15 @@ class CriterioEvaluacionController extends Controller
     {
         abort_unless($evaluation->course_offering_id === $offering->id, 404);
         $this->save($offering, $request->validated(), $evaluation);
+
         return redirect()->route('criterios.index', $offering)->with('status', 'Criterio actualizado correctamente.');
     }
 
     private function save(CourseOffering $offering, array $data, ?Evaluation $evaluation = null): void
     {
         DB::transaction(function () use ($offering, $data, $evaluation) {
-            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked = CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked->ensureGradesAreOpen();
             $others = Evaluation::where('course_offering_id', $offering->id)
                 ->when($evaluation, fn ($q) => $q->whereKeyNot($evaluation->id))->get();
             if ($others->contains(fn ($item) => mb_strtolower(trim($item->name)) === mb_strtolower(trim($data['name'])))) {
@@ -56,8 +59,11 @@ class CriterioEvaluacionController extends Controller
                 throw ValidationException::withMessages(['type' => 'Ya existe una recuperación activa en este curso.']);
             }
             $data['name'] = trim($data['name']);
-            if ($evaluation) $evaluation->update($data);
-            else Evaluation::create($data + ['course_offering_id' => $offering->id]);
+            if ($evaluation) {
+                $evaluation->update($data);
+            } else {
+                Evaluation::create($data + ['course_offering_id' => $offering->id]);
+            }
         });
     }
 
@@ -66,14 +72,18 @@ class CriterioEvaluacionController extends Controller
         $this->authorizeOffering($request, $offering);
         abort_unless($evaluation->course_offering_id === $offering->id, 404);
         $message = DB::transaction(function () use ($offering, $evaluation) {
-            CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked = CourseOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
+            $locked->ensureGradesAreOpen();
             if ($evaluation->grades()->exists()) {
                 $evaluation->update(['is_active' => false]);
+
                 return 'El criterio se desactivó y sus notas se conservaron.';
             }
             $evaluation->delete();
+
             return 'Criterio eliminado correctamente.';
         });
+
         return redirect()->route('criterios.index', $offering)->with('status', $message);
     }
 }

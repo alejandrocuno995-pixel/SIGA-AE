@@ -1493,7 +1493,7 @@
                             @foreach ($students as $student)
                                 <option value="{{ $student->id }}"
                                     @selected(old('student_id') == $student->id)>
-                                    {{ $student->username }} · {{ $student->full_name }}
+                                    {{ $student->academic_identifier }} · {{ $student->full_name }}
                                 </option>
                             @endforeach
                         </select>
@@ -1523,7 +1523,7 @@
                         <tbody>
                             @forelse ($enrollments as $enrollment)
                                 <tr>
-                                    <td>{{ $enrollment->student->username }}</td>
+                                    <td>{{ $enrollment->student->academic_identifier }}</td>
                                     <td>{{ $enrollment->student->full_name }}</td>
                                     <td>{{ $enrollment->offering->course->name }}</td>
                                     <td>{{ ucfirst($enrollment->status) }}</td>
@@ -1582,7 +1582,7 @@
                                                                 @foreach ($students as $student)
                                                                     <option value="{{ $student->id }}"
                                                                         @selected(old('student_id', $enrollment->student_id) == $student->id)>
-                                                                        {{ $student->username }} · {{ $student->full_name }}
+                                                                        {{ $student->academic_identifier }} · {{ $student->full_name }}
                                                                     </option>
                                                                 @endforeach
                                                             </select>

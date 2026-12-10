@@ -149,7 +149,7 @@ class PlanCompletionTest extends TestCase
     {
         $offering = $this->offering();
         $url = route('admin.academic.grading.update', $offering);
-        $data = ['grading_enabled' => true, 'grading_starts_on' => '2026-12-09', 'grading_ends_on' => '2026-12-10'];
+        $data = ['reason' => 'Calendario del periodo académico', 'grading_enabled' => true, 'grading_starts_on' => '2026-12-09', 'grading_ends_on' => '2026-12-10'];
         $this->actingAs($this->user('ctorres'))->putJson($url, $data)->assertForbidden();
         $this->actingAs($this->user('admin'))->put($url, $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->travelTo(now()->setDate(2026, 12, 9));

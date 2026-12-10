@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     public const STATUS_ACTIVE = 'activo';
@@ -19,6 +20,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'username',
+        'academic_code',
         'first_name',
         'last_name',
         'email',
@@ -80,6 +82,11 @@ class User extends Authenticatable
         return trim($this->first_name.' '.$this->last_name);
     }
 
+    public function getAcademicIdentifierAttribute(): string
+    {
+        return $this->academic_code ?? 'Sin código';
+    }
+
     /** Nombre del rol principal (Administrador, Docente o Estudiante). */
     public function getRoleNameAttribute(): ?string
     {
@@ -111,8 +118,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Los administradores tienen acceso total; el resto de roles se rige
-     * por los permisos asignados en la pantalla "Roles y permisos".
+     * El administrador conserva acceso total. El docente utiliza únicamente
+     * los permisos académicos de su perfil; el estudiante accede a consultas propias.
      */
     public function hasPermission(string $slug): bool
     {
@@ -120,7 +127,11 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->roles
+        if (! $this->isTeacher() || ! in_array($slug, Role::teacherPermissions(), true)) {
+            return false;
+        }
+
+        return $this->roles->where('name', Role::TEACHER)
             ->flatMap->permissions
             ->pluck('slug')
             ->contains($slug);

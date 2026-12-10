@@ -13,6 +13,17 @@ class Role extends Model
 
     public const STUDENT = 'Estudiante';
 
+    public static function teacherPermissions(): array
+    {
+        return [Permission::CONSULT_COURSES, Permission::REGISTER_ATTENDANCE,
+            Permission::JUSTIFY_ABSENCES, Permission::REGISTER_GRADES, Permission::GENERATE_REPORTS];
+    }
+
+    public static function systemNames(): array
+    {
+        return [self::ADMIN, self::TEACHER, self::STUDENT];
+    }
+
     protected $fillable = ['name', 'slug', 'description'];
 
     public function permissions(): BelongsToMany

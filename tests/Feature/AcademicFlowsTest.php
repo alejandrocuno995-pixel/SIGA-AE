@@ -7,7 +7,6 @@ use App\Models\CourseOffering;
 use App\Models\Evaluation;
 use App\Models\Grade;
 use App\Models\Period;
-use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AcademicService;
@@ -191,15 +190,11 @@ class AcademicFlowsTest extends TestCase
         $this->assertSame('bloqueado', $student->status);
     }
 
-    public function test_admin_can_update_role_permissions(): void
+    public function test_system_roles_cannot_be_reconfigured_from_the_browser(): void
     {
         $teacher = Role::where('slug', 'docente')->firstOrFail();
-
-        $this->actingAs($this->user('admin'))
-            ->put(route('admin.roles.permissions', $teacher), ['permissions' => Permission::orderBy('id')->limit(2)->pluck('id')->all()])
-            ->assertRedirect()->assertSessionHasNoErrors();
-
-        $this->assertSame(2, $teacher->fresh()->permissions()->count());
+        $this->actingAs($this->user('admin'))->put('/admin/roles/'.$teacher->id.'/permisos', ['permissions' => []])->assertNotFound();
+        $this->assertSame(5, $teacher->fresh()->permissions()->count());
     }
 
     public function test_admin_can_open_a_period_and_enroll_a_student(): void

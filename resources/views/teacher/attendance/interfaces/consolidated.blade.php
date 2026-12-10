@@ -4,7 +4,7 @@
 <section class="attendance-card"><div class="attendance-card-head"><h2>Consolidado por estudiante</h2><span>{{ $summary['sessionCount'] }} sesiones registradas</span></div>
 <div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Código</th><th>Estudiante</th><th>P</th><th>T</th><th>FI</th><th>FJ</th><th>% FI</th><th>Situación</th></tr></thead><tbody>
 @foreach ($summary['rows'] as $row)
-<tr><td>{{ $row['student']->username }}</td><td>{{ $row['student']->full_name }}</td>
+<tr><td>{{ $row['student']->academic_identifier }}</td><td>{{ $row['student']->full_name }}</td>
     @foreach (['p','t','fi','fj'] as $code)<td>{{ $row['attendance'][$code] }}</td>@endforeach
     <td>{{ number_format($row['attendance']['fi_percent'], 2) }}%</td><td>{{ $row['attendance']['situation'] }}</td>
 </tr>

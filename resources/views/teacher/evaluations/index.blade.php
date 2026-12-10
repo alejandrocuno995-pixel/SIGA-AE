@@ -33,15 +33,21 @@
             @endif
         </div>
 
+        @include('teacher.evaluations.deadline')
+
         <div class="card">
             <div class="card-body">
                 <div class="card-head-row">
                     <h2 class="card-title mb-0">Evaluaciones del curso</h2>
+                    @if ($offering->gradesAreOpen())
                     <a class="btn btn-secondary btn-sm"
                        href="{{ route('teacher.evaluations.index', ['curso' => $offering->id, 'evaluacion' => $evaluation?->id, 'agregar' => 1]) }}">+ Agregar evaluación</a>
+                    @else
+                        <span class="muted">Registro de evaluaciones cerrado</span>
+                    @endif
                 </div>
 
-                @if (request()->boolean('agregar') || (old('course_offering_id') == $offering->id && $errors->any()))
+                @if ($offering->gradesAreOpen() && (request()->boolean('agregar') || (old('course_offering_id') == $offering->id && $errors->any())))
                     <form class="mt-16" method="POST" action="{{ route('teacher.evaluations.store') }}">
                         @csrf
                         <input type="hidden" name="course_offering_id" value="{{ $offering->id }}">
@@ -115,7 +121,7 @@
                                 <tbody>
                                     @foreach ($enrollments as $enrollment)
                                         <tr>
-                                            <td>{{ $enrollment->student->username }}</td>
+                                            <td>{{ $enrollment->student->academic_identifier }}</td>
                                             <td>{{ $enrollment->student->full_name }}</td>
                                             <td class="num">
                                                 <input @readonly(! $offering->gradesAreOpen()) type="number"
@@ -134,7 +140,7 @@
                         </div>
 
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-primary">Guardar notas</button>
+                            <button type="submit" class="btn btn-primary" @disabled(! $offering->gradesAreOpen())>Guardar notas</button>
                             <span class="muted small">Escala vigesimal: 0 a 20.</span>
                         </div>
                     </form>
@@ -164,7 +170,7 @@
                             @foreach ($enrollments as $enrollment)
                                 @php $row = $summary->get($enrollment->id); @endphp
                                 <tr>
-                                    <td>{{ $enrollment->student->username }}</td>
+                                    <td>{{ $enrollment->student->academic_identifier }}</td>
                                     <td>{{ $enrollment->student->full_name }}</td>
                                     @foreach ($evaluations as $item)
                                         @php $score = $row['scores']->get($item->id)?->score; @endphp

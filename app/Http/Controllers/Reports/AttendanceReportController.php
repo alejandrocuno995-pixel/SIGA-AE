@@ -10,6 +10,7 @@ use App\Models\Period;
 use App\Services\AcademicService;
 use App\Support\XlsxExport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -67,7 +68,7 @@ class AttendanceReportController extends Controller
             $attendance = $row['attendance'];
 
             $rows[] = [
-                $row['student']->username,
+                $row['student']->academic_identifier,
                 $row['student']->full_name,
                 $attendance['p'],
                 $attendance['t'],
@@ -114,7 +115,7 @@ class AttendanceReportController extends Controller
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, CourseOffering>
+     * @return Collection<int, CourseOffering>
      */
     private function availableOfferings(Request $request)
     {

@@ -23,7 +23,7 @@
                 type="search"
                 class="input"
                 value="{{ $search }}"
-                placeholder="Nombre, código o correo"
+                placeholder="Usuario, código, nombre o correo"
             >
         </div>
 
@@ -56,6 +56,7 @@
             <thead>
                 <tr>
                     <th>Usuario</th>
+                    <th>Código</th>
                     <th>Nombre completo</th>
                     <th>Rol</th>
                     <th>Estado</th>
@@ -66,6 +67,7 @@
                 @forelse ($users as $user)
                     <tr>
                         <td>{{ $user->username }}</td>
+                        <td>{{ $user->academic_code ?? 'Sin registrar' }}</td>
                         <td>{{ $user->full_name }}</td>
                         <td>{{ $user->role_name }}</td>
                         <td>{{ $user->isActive() ? 'Activo' : 'Bloqueado' }}</td>
@@ -75,7 +77,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="text-center muted">No se encontraron cuentas con los filtros seleccionados.</td>
+                        <td colspan="6" class="text-center muted">No se encontraron cuentas con los filtros seleccionados.</td>
                     </tr>
                 @endforelse
             </tbody>

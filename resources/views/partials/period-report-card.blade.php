@@ -1,5 +1,5 @@
 <h2>Boleta de notas · {{ $period?->name }}</h2>
-<p><strong>Estudiante:</strong> {{ $student->full_name }}<br><strong>Código:</strong> {{ $student->username }}</p>
+<p><strong>Estudiante:</strong> {{ $student->full_name }}<br><strong>Código:</strong> {{ $student->academic_identifier }}</p>
 <table class="doc-table"><thead><tr><th>Unidad didáctica</th><th>Créditos</th><th>Promedio</th><th>Nota final</th><th>Condición</th><th>Matrícula</th></tr></thead><tbody>
     @foreach ($rows as $row)
     <tr><td>{{ $row['enrollment']->offering->course->name }}<br><small>{{ $row['enrollment']->offering->course->program->name }}</small></td>

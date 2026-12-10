@@ -23,7 +23,7 @@
     <div class="attendance-table-wrap"><table class="attendance-table"><thead><tr><th>Código</th><th>Estudiante</th><th>Estado (P / T / FI / FJ)</th></tr></thead><tbody>
     @forelse ($enrollments as $enrollment)
         @php $current = $records->get($enrollment->id)?->status ?? 'P'; @endphp
-        <tr><td>{{ $enrollment->student->username }}</td><td>{{ $enrollment->student->full_name }}</td><td>
+        <tr><td>{{ $enrollment->student->academic_identifier }}</td><td>{{ $enrollment->student->full_name }}</td><td>
             <input data-student-status type="hidden" name="statuses[{{ $enrollment->id }}]" value="{{ $current }}">
             <div class="attendance-status-options" role="group" aria-label="Estado de {{ $enrollment->student->full_name }}">
                 @foreach ($statuses as $code => $label)<button type="button" data-status-option="{{ $code }}" aria-pressed="{{ $current === $code ? 'true' : 'false' }}" title="{{ $label }}" @class(['is-selected' => $current === $code, 'attendance-state-'.$code => $current === $code])>{{ $code }}</button>@endforeach

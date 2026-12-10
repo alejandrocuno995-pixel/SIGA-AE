@@ -81,6 +81,10 @@ class UserSeeder extends Seeder
             $role = $data['role'];
             unset($data['role']);
 
+            if ($role->slug === 'estudiante' && ctype_digit($data['username'])) {
+                $data['academic_code'] = $data['username'];
+            }
+
             $user = User::updateOrCreate(
                 ['username' => $data['username']],
                 $data + ['status' => User::STATUS_ACTIVE]
