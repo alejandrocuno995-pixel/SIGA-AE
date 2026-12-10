@@ -147,7 +147,7 @@ class User extends Authenticatable
     {
         return match (true) {
             $this->isAdmin() => 'admin.dashboard',
-            $this->isTeacher() => 'teacher.dashboard',
+            $this->isTeacher() => 'teacher.courses.index',
             $this->isStudent() => 'student.dashboard',
             default => 'login',
         };

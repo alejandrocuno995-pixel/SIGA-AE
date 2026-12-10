@@ -12,8 +12,7 @@
             ['label' => 'Reportes', 'route' => 'admin.reports.index', 'active' => request()->routeIs('admin.reports.*')],
         ],
         'Docente' => [
-            ['label' => 'Inicio', 'route' => 'teacher.dashboard', 'active' => request()->routeIs('teacher.dashboard')],
-            ['label' => 'Mis cursos', 'route' => 'teacher.courses.index', 'active' => request()->routeIs('teacher.courses.*')],
+            ['label' => 'Mis cursos', 'route' => 'teacher.courses.index', 'active' => request()->routeIs('teacher.dashboard', 'teacher.courses.*')],
             ['label' => 'Asistencia', 'route' => 'teacher.attendance.index', 'active' => request()->routeIs('teacher.attendance.*')],
             ['label' => 'Evaluaciones', 'route' => 'teacher.evaluations.index', 'active' => request()->routeIs('teacher.evaluations.*')],
             ['label' => 'Reportes', 'route' => 'teacher.reports.index', 'active' => request()->routeIs('teacher.reports.*')],

@@ -41,7 +41,7 @@ class AuthenticationTest extends TestCase
     public function test_user_can_login_with_email(): void
     {
         $this->post('/login', ['login' => 'ctorres@example.com', 'password' => 'docente123'])
-            ->assertRedirect(route('teacher.dashboard'));
+            ->assertRedirect(route('teacher.courses.index'));
     }
 
     public function test_invalid_credentials_show_an_error(): void
@@ -102,7 +102,7 @@ class AuthenticationTest extends TestCase
 
         $this->actingAs(User::where('username', 'ctorres')->first())
             ->get('/')
-            ->assertRedirect(route('teacher.dashboard'));
+            ->assertRedirect(route('teacher.courses.index'));
 
         $this->actingAs(User::where('username', '2026002')->first())
             ->get('/')
