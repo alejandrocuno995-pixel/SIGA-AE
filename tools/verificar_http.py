@@ -45,7 +45,7 @@ def main():
     evidence = {'base': base, 'profiles': {}, 'checks': {}}
     downloads = args.output.parent / 'descargas-verificacion'
     downloads.mkdir(parents=True, exist_ok=True)
-    accounts = [('admin', '/admin'), ('ctorres', '/docente'), ('2026002', '/estudiante')]
+    accounts = [('admin', '/admin'), ('ctorres', '/docente/cursos'), ('2026002', '/estudiante')]
     for username, home in accounts:
         password = os.environ.get('SIGA_QA_' + username.upper()) or getpass.getpass('Contraseña de ' + username + ': ')
         opener = client()
