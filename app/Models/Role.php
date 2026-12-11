@@ -9,11 +9,17 @@ class Role extends Model
 {
     public const ADMIN = 'Administrador';
 
+    public const COORDINATOR = 'Coordinador';
+
     public const TEACHER = 'Docente';
 
     public const STUDENT = 'Estudiante';
 
-    protected $fillable = ['name', 'slug', 'description'];
+    protected $fillable = [
+        'name',
+        'slug',
+        'description',
+    ];
 
     public function permissions(): BelongsToMany
     {
@@ -27,6 +33,10 @@ class Role extends Model
 
     public function hasPermission(string $slug): bool
     {
-        return $this->permissions->pluck('slug')->contains($slug);
+        return $this->permissions
+            ->pluck('slug')
+            ->contains($slug);
     }
 }
+
+

@@ -1,9 +1,17 @@
+
 @php
     $selectedRoles = collect(old('roles', $user->roles->pluck('id')->all()))
         ->map(fn ($id) => (int) $id)
         ->all();
 
+    $selectedPrograms = collect(old(
+        'programs',
+        $user->exists ? $user->programs->pluck('id')->all() : []
+    ))->map(fn ($id) => (int) $id)->all();
+
     $currentStatus = old('status', $user->status ?? 'activo');
+
+    $isCoordinatorSelected = in_array((int) $coordinatorRoleId, $selectedRoles);
 @endphp
 
 <div class="card">
@@ -62,6 +70,7 @@
                                            name="roles[]"
                                            value="{{ $role->id }}"
                                            data-label="{{ $role->name }}"
+                                           class="role-checkbox"
                                            @checked(in_array($role->id, $selectedRoles))>
                                     <span>{{ $role->name }}</span>
                                 </label>
@@ -80,6 +89,35 @@
                         <option value="bloqueado" @selected($currentStatus === 'bloqueado')>Bloqueado</option>
                     </select>
                     @error('status') <p class="error-text">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="field field-full" id="programs-section"
+                     style="{{ $isCoordinatorSelected ? '' : 'display:none;' }}">
+
+                    <label class="field-label">Programas asignados al Coordinador</label>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="hint">
+                                Selecciona los programas que podrá visualizar y gestionar el Coordinador.
+                            </p>
+
+                            @forelse ($programs as $program)
+                                <label class="checkbox-row">
+                                    <input type="checkbox"
+                                           name="programs[]"
+                                           value="{{ $program->id }}"
+                                           @checked(in_array($program->id, $selectedPrograms))>
+                                    <span>{{ $program->name }}</span>
+                                </label>
+                            @empty
+                                <p class="hint">No hay programas registrados.</p>
+                            @endforelse
+
+                            @error('programs') <p class="error-text">{{ $message }}</p> @enderror
+                            @error('programs.*') <p class="error-text">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
                 </div>
 
                 @unless ($isEdit)
@@ -118,3 +156,25 @@
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const coordinatorRoleId = @json((int) $coordinatorRoleId);
+    const roleCheckboxes = document.querySelectorAll('.role-checkbox');
+    const programsSection = document.getElementById('programs-section');
+
+    function updateProgramsVisibility() {
+        const coordinatorSelected = Array.from(roleCheckboxes).some(function (checkbox) {
+            return checkbox.checked && Number(checkbox.value) === coordinatorRoleId;
+        });
+
+        programsSection.style.display = coordinatorSelected ? '' : 'none';
+    }
+
+    roleCheckboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', updateProgramsVisibility);
+    });
+
+    updateProgramsVisibility();
+});
+</script>

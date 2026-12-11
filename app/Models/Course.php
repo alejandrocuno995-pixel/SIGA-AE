@@ -33,4 +33,9 @@ class Course extends Model
     {
         return $this->hasMany(CourseOffering::class);
     }
+
+    public function itineraries(): HasMany
+    {
+        return $this->hasMany(Itinerary::class);
+    }
 }

@@ -51,6 +51,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class);
     }
 
+    /** Programas asignados al usuario. */
+    public function programs(): BelongsToMany
+    {
+        return $this->belongsToMany(Program::class);
+    }
+
     /** Matrículas del estudiante. */
     public function enrollments(): HasMany
     {
@@ -62,7 +68,13 @@ class User extends Authenticatable
     {
         return $this->enrollments()
             ->where('status', Enrollment::STATUS_ENROLLED)
-            ->whereHas('offering', fn ($query) => $query->where('period_id', Period::current()?->id));
+            ->whereHas(
+                'offering',
+                fn ($query) => $query->where(
+                    'period_id',
+                    Period::current()?->id
+                )
+            );
     }
 
     /** Cursos que dicta el docente. */
@@ -80,7 +92,7 @@ class User extends Authenticatable
         return trim($this->first_name.' '.$this->last_name);
     }
 
-    /** Nombre del rol principal (Administrador, Docente o Estudiante). */
+    /** Nombre del rol principal. */
     public function getRoleNameAttribute(): ?string
     {
         return $this->roles->first()?->name;
@@ -92,12 +104,20 @@ class User extends Authenticatable
 
     public function hasRole(string ...$roles): bool
     {
-        return $this->roles->pluck('name')->intersect($roles)->isNotEmpty();
+        return $this->roles
+            ->pluck('name')
+            ->intersect($roles)
+            ->isNotEmpty();
     }
 
     public function isAdmin(): bool
     {
         return $this->hasRole(Role::ADMIN);
+    }
+
+    public function isCoordinator(): bool
+    {
+        return $this->hasRole('Coordinador');
     }
 
     public function isTeacher(): bool
@@ -111,8 +131,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Los administradores tienen acceso total; el resto de roles se rige
-     * por los permisos asignados en la pantalla "Roles y permisos".
+     * Los administradores tienen acceso total; los demás roles
+     * se rigen por los permisos asignados.
      */
     public function hasPermission(string $slug): bool
     {
@@ -136,6 +156,7 @@ class User extends Authenticatable
     {
         return match (true) {
             $this->isAdmin() => 'admin.dashboard',
+            $this->isCoordinator() => 'coordinator.dashboard',
             $this->isTeacher() => 'teacher.dashboard',
             $this->isStudent() => 'student.dashboard',
             default => 'login',

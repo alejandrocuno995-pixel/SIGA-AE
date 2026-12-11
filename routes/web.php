@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Admin\AcademicController;
@@ -9,6 +10,9 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\InitialPasswordController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Coordinator\DashboardController as CoordinatorDashboardController;
+use App\Http\Controllers\Coordinator\CourseController as CoordinatorCourseController;
+use App\Http\Controllers\Coordinator\ItineraryController as CoordinatorItineraryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Reports\ActaController;
@@ -31,8 +35,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+
+    Route::get('/login', [LoginController::class, 'create'])
+        ->name('login');
+
+    Route::post('/login', [LoginController::class, 'store'])
+        ->name('login.store');
+
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
@@ -106,12 +115,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::put('/roles/{role}/permisos', [RoleController::class, 'updatePermissions'])
                 ->name('roles.permissions');
 
-            /*
-            |--------------------------------------------------------------------------
-            | Configuración académica
-            |--------------------------------------------------------------------------
-            */
-
+            // Configuración académica
             Route::get('/configuracion', [AcademicController::class, 'index'])
                 ->name('academic.index');
 
@@ -136,7 +140,6 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::post('/configuracion/cursos', [AcademicController::class, 'storeCourse'])
                 ->name('academic.courses.store');
 
-            // ACTUALIZAR unidad didáctica
             Route::put('/configuracion/cursos/{course}', [AcademicController::class, 'updateCourse'])
                 ->name('academic.courses.update');
 
@@ -150,16 +153,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::delete('/configuracion/secciones/{offering}', [AcademicController::class, 'destroyOffering'])
                 ->name('academic.offerings.destroy');
 
-            // Actualizar un curso abierto
-            Route::put('/configuracion/secciones/{offering}', [AcademicController::class, 'updateOffering'])
-                ->name('academic.offerings.update');
-
-            /*
-            |--------------------------------------------------------------------------
-            | Matrículas
-            |--------------------------------------------------------------------------
-            */
-
+            // Matrículas
             Route::post('/configuracion/matriculas', [AcademicController::class, 'storeEnrollment'])
                 ->name('academic.enrollments.store');
 
@@ -180,6 +174,52 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             // Reportes
             Route::get('/reportes', [AdminReportController::class, 'index'])
                 ->name('reports.index');
+
+        });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Coordinador
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware('role:Coordinador')
+        ->prefix('coordinador')
+        ->name('coordinator.')
+        ->group(function () {
+
+            // Panel principal
+            Route::get('/', CoordinatorDashboardController::class)
+                ->name('dashboard');
+
+            // Gestión de unidades didácticas
+            Route::middleware('permission:modulos.gestionar')->group(function () {
+
+                Route::get('/unidades-didacticas', [CoordinatorCourseController::class, 'index'])
+                    ->name('courses.index');
+
+                Route::post('/unidades-didacticas', [CoordinatorCourseController::class, 'store'])
+                    ->name('courses.store');
+
+                Route::put('/unidades-didacticas/{course}', [CoordinatorCourseController::class, 'update'])
+                    ->name('courses.update');
+
+            });
+
+            // Gestión de itinerarios
+            Route::middleware('permission:itinerarios.gestionar')->group(function () {
+
+                Route::get('/itinerarios', [CoordinatorItineraryController::class, 'index'])
+                    ->name('itineraries.index');
+
+                Route::post('/itinerarios', [CoordinatorItineraryController::class, 'store'])
+                    ->name('itineraries.store');
+
+                Route::put('/itinerarios/{itinerary}', [CoordinatorItineraryController::class, 'update'])
+                    ->name('itineraries.update');
+
+            });
+
         });
 
     /*
@@ -229,6 +269,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/reportes', [TeacherReportController::class, 'index'])
                 ->middleware('permission:reportes.generar')
                 ->name('reports.index');
+
         });
 
     /*
@@ -253,6 +294,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
 
             Route::get('/boleta', [ReportCardController::class, 'show'])
                 ->name('report-card');
+
         });
 
     /*
@@ -280,5 +322,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
 
             Route::get('/asistencia/{offering?}', [AttendanceReportController::class, 'index'])
                 ->name('attendance');
+
         });
+
 });
