@@ -31,3 +31,5 @@ auth.json
 /.local/
 
 !/SQL/**/*.sql
+
+!/Sistema/SIGA_AE.zip
